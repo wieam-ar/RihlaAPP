@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:rihla_app/features/auth/login/loginScreen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -8,7 +10,6 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-
   final PageController _controller = PageController();
   int currentIndex = 0;
 
@@ -18,11 +19,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     "assets/images/onb3.png",
   ];
 
-  void nextPage() {
-    if (currentIndex < 2) {
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void nextPage() async {
+    if (currentIndex < images.length - 1) {
       _controller.nextPage(
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
+      );
+    } else {
+      // ✅ LAST PAGE → SAVE & GO LOGIN
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('seenOnboarding', true);
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const LoginScreen(),
+        ),
       );
     }
   }
@@ -71,7 +91,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
                     const Text(
                       "Get Started",
                       style: TextStyle(
@@ -80,9 +99,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     const Text(
                       "Learn journey through beautifully designed lessons and build your knowledge step by step.",
                       style: TextStyle(
@@ -90,16 +107,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         fontSize: 14,
                       ),
                     ),
-
                     const SizedBox(height: 30),
 
                     /// Indicators
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(
-                        3,
-                        (dotIndex) => Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                        images.length,
+                        (dotIndex) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          margin:
+                              const EdgeInsets.symmetric(horizontal: 4),
                           width: currentIndex == dotIndex ? 20 : 8,
                           height: 8,
                           decoration: BoxDecoration(
@@ -116,9 +134,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                     /// Buttons
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
                       children: [
-
                         if (index != 0)
                           Expanded(
                             child: ElevatedButton(
@@ -127,9 +145,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 backgroundColor: Colors.white,
                                 foregroundColor: Colors.black,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
+                                  borderRadius:
+                                      BorderRadius.circular(30),
                                 ),
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 14),
                               ),
                               child: const Text("Back"),
                             ),
@@ -142,20 +162,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           child: ElevatedButton(
                             onPressed: nextPage,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2E6F57),
+                              backgroundColor:
+                                  const Color(0xFF2E6F57),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
+                                borderRadius:
+                                    BorderRadius.circular(30),
                               ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 14),
                             ),
                             child: Text(
-                              index == 2 ? "Finish" : "Next",
-                              style: const TextStyle(color: Colors.white),
+                              index == images.length - 1
+                                  ? "Finish"
+                                  : "Next",
+                              style: const TextStyle(
+                                  color: Colors.white),
                             ),
                           ),
                         ),
                       ],
-                    )
+                    ),
                   ],
                 ),
               ),
