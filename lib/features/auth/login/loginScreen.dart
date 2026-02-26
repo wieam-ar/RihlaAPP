@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:rihla_app/core/widgets/navigation/navigation.dart';
 import 'package:rihla_app/features/auth/register/registerScreen.dart';
+import 'package:rihla_app/features/dashboard/HomeScreen.dart';
 
 const primaryColor = Color(0xFF2F6F5E);
 const _bgColor = Color(0xFFF5F8F6);
@@ -22,24 +24,58 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
   Future<void> login() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => isLoading = true);
-    try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: emailController.text.trim(),
-        password: passwordController.text.trim(),
-      );
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Login Successful")),
-      );
-    } on FirebaseAuthException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? "Error")),
-      );
-    }
-    setState(() => isLoading = false);
-  }
+  if (!_formKey.currentState!.validate()) return;
 
+  setState(() => isLoading = true);
+
+  try {
+    await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: emailController.text.trim(),
+      password: passwordController.text.trim(),
+    );
+
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const MainScreen(),
+      ),
+    );
+  } on FirebaseAuthException catch (e) {
+    if (!mounted) return;
+
+    String message;
+
+    switch (e.code) {
+      case 'user-not-found':
+        message = "No user found with this email.";
+        break;
+      case 'wrong-password':
+        message = "Incorrect password.";
+        break;
+      case 'invalid-email':
+        message = "Invalid email address.";
+        break;
+      default:
+        message = "Login failed. Please try again.";
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  } catch (_) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Something went wrong.")),
+    );
+  } finally {
+    if (mounted) {
+      setState(() => isLoading = false);
+    }
+  }
+}
   @override
   Widget build(BuildContext context) {
     return Scaffold(
