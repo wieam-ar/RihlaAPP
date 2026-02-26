@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "287821383218",
+    "project_id": "my-taxi-bd9a7",
+    "storage_bucket": "my-taxi-bd9a7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:287821383218:android:d6fa85b99d45e89b29de2b",
+        "android_client_info": {
+          "package_name": "com.example.rihla_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "287821383218-k7914iqibto0udfh54affnsohe6snpuj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJ-v28aIgBL0QBlAi9oBOuw3OXWO7jR3Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "287821383218-k7914iqibto0udfh54affnsohe6snpuj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:287821383218:android:d6ce0c90c191b11129de2b",
+        "android_client_info": {
+          "package_name": "com.rihlaapp.rihlaapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "287821383218-k7914iqibto0udfh54affnsohe6snpuj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJ-v28aIgBL0QBlAi9oBOuw3OXWO7jR3Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "287821383218-k7914iqibto0udfh54affnsohe6snpuj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
