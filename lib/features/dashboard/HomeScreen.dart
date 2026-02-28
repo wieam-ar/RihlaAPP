@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:rihla_app/data/models/category.dart';
 import 'package:rihla_app/data/servives/task_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,12 +14,11 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, int> _doneCounts = {};
   Map<String, int> _totalCounts = {};
   Map<int, int> _monthlyDone = {};
 
-  // Stats (moved from profile)
   int _totalTasks = 0;
   int _totalDone = 0;
   int _streakDays = 0;
@@ -27,20 +27,37 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   String? _error;
 
+  // UID du user connecté
+  String get _uid => FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+  // Préfixe spécifique à ce user
+  String get _userPrefix => 'rihla_tasks_${_uid}_';
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadAll();
-     SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.white, // top bar
-      statusBarIconBrightness: Brightness.dark, // icons black
-      
-      systemNavigationBarColor: Colors.white, // bottom bar
-      systemNavigationBarIconBrightness: Brightness.dark, // icons black
-    ),
-  );
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+    );
+  }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadAll();
+    }
   }
 
   Future<void> _loadAll() async {
@@ -51,23 +68,30 @@ class _HomeScreenState extends State<HomeScreen> {
       final Map<String, int> done = {};
       final Map<String, int> total = {};
 
+      // Tâches du jour par catégorie
       for (final cat in widget.categories) {
-        final tasks = await TaskStorage.loadTasks(cat.id, now.year, now.month, now.day);
+        final tasks = await TaskStorage.loadTasks(
+            cat.id, now.year, now.month, now.day);
         total[cat.id] = tasks.length;
         done[cat.id] = tasks.where((t) => t.isDone).length;
       }
 
+      // Données mensuelles
       final Map<int, int> monthly = {};
       for (final cat in widget.categories) {
-        final catDone = await TaskStorage.doneCountForMonth(cat.id, now.year, now.month);
+        final catDone = await TaskStorage.doneCountForMonth(
+            cat.id, now.year, now.month);
         catDone.forEach((day, count) {
           monthly[day] = (monthly[day] ?? 0) + count;
         });
       }
 
-      // Compute global stats from SharedPreferences
+      // Stats globales — filtrer UNIQUEMENT les clés du user connecté
       final prefs = await SharedPreferences.getInstance();
-      final allKeys = prefs.getKeys().where((k) => k.startsWith('rihla_tasks_'));
+      final allKeys = prefs.getKeys()
+          .where((k) => k.startsWith(_userPrefix)) // 👈 filtre par UID
+          .toList();
+
       int globalTotal = 0, globalDone = 0;
       final Map<String, int> donePerDate = {};
       final Map<String, int> totalPerDate = {};
@@ -77,15 +101,20 @@ class _HomeScreenState extends State<HomeScreen> {
         if (raw == null) continue;
         final List decoded = jsonDecode(raw);
         if (decoded.isEmpty) continue;
+
+        // Format clé: rihla_tasks_{uid}_{catId}_{year}_{month}_{day}
         final parts = key.split('_');
-        if (parts.length < 6) continue;
+        if (parts.length < 7) continue;
+
         final dateStr =
             '${parts[parts.length - 3]}-${parts[parts.length - 2]}-${parts[parts.length - 1]}';
+
         globalTotal += decoded.length;
         final d = decoded.where((e) => e['isDone'] == true).length;
         globalDone += d;
         donePerDate[dateStr] = (donePerDate[dateStr] ?? 0) + d;
-        totalPerDate[dateStr] = (totalPerDate[dateStr] ?? 0) + decoded.length;
+        totalPerDate[dateStr] =
+            (totalPerDate[dateStr] ?? 0) + decoded.length;
       }
 
       // Streak
@@ -95,11 +124,15 @@ class _HomeScreenState extends State<HomeScreen> {
         final key = '${cursor.year}-${cursor.month}-${cursor.day}';
         final d = donePerDate[key] ?? 0;
         final t = totalPerDate[key] ?? 0;
-        if (t > 0 && d > 0) { streak++; cursor = cursor.subtract(const Duration(days: 1)); }
-        else break;
+        if (t > 0 && d > 0) {
+          streak++;
+          cursor = cursor.subtract(const Duration(days: 1));
+        } else {
+          break;
+        }
       }
 
-      // Week bars
+      // Barres semaine
       final List<_DayBar> weekBars = [];
       for (int i = 6; i >= 0; i--) {
         final d = now.subtract(Duration(days: i));
@@ -135,18 +168,21 @@ class _HomeScreenState extends State<HomeScreen> {
     return d[weekday - 1];
   }
 
-  int get _totalDoneToday => _doneCounts.values.fold(0, (a, b) => a + b);
-  int get _totalTasksToday => _totalCounts.values.fold(0, (a, b) => a + b);
+  int get _totalDoneToday =>
+      _doneCounts.values.fold(0, (a, b) => a + b);
+  int get _totalTasksToday =>
+      _totalCounts.values.fold(0, (a, b) => a + b);
   double get _todayProgress =>
       _totalTasksToday == 0 ? 0.0 : _totalDoneToday / _totalTasksToday;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFF2D6A4F)))
+            ? const Center(
+                child: CircularProgressIndicator(color: Color(0xFF2D6A4F)))
             : _error != null
                 ? _buildErrorState()
                 : RefreshIndicator(
@@ -192,11 +228,15 @@ class _HomeScreenState extends State<HomeScreen> {
             color: const Color(0xFF2D6A4F),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Center(child: Text('🌿', style: TextStyle(fontSize: 18))),
+          child: const Center(
+              child: Text('🌿', style: TextStyle(fontSize: 18))),
         ),
         const SizedBox(width: 10),
         const Text('Rihla',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF1A1A2E))),
+            style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF1A1A2E))),
       ],
     );
   }
@@ -217,7 +257,8 @@ class _HomeScreenState extends State<HomeScreen> {
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF2D6A4F).withOpacity(0.35),
-            blurRadius: 16, offset: const Offset(0, 6),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -228,10 +269,16 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Get Started',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white)),
                 const SizedBox(height: 8),
                 Text(message,
-                    style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.85), height: 1.4)),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.white.withOpacity(0.85),
+                        height: 1.4)),
               ],
             ),
           ),
@@ -255,10 +302,16 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('$percent%',
-              style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Color(0xFF1A1A2E))),
+              style: const TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1A1A2E))),
           const SizedBox(height: 4),
           const Text("Today's progress",
-              style: TextStyle(fontSize: 13, color: Color(0xFF2D6A4F), fontWeight: FontWeight.w600)),
+              style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF2D6A4F),
+                  fontWeight: FontWeight.w600)),
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
@@ -266,7 +319,8 @@ class _HomeScreenState extends State<HomeScreen> {
               value: _todayProgress,
               minHeight: 10,
               backgroundColor: Colors.white.withOpacity(0.5),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2D6A4F)),
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(Color(0xFF2D6A4F)),
             ),
           ),
         ],
@@ -275,8 +329,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildStatsRow() {
-    final completionRate =
-        _totalTasks == 0 ? 0 : ((_totalDone / _totalTasks) * 100).round();
+    final completionRate = _totalTasks == 0
+        ? 0
+        : ((_totalDone / _totalTasks) * 100).round();
     return Row(
       children: [
         _StatCard(
@@ -294,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
           color: const Color(0xFFD4E9D7),
           textColor: const Color(0xFF2D6A4F),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         _StatCard(
           emoji: '📊',
           value: '$completionRate%',
@@ -307,32 +362,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildWeekChart() {
-    final maxDone = _weekBars.fold<int>(1, (prev, b) => b.done > prev ? b.done : prev);
+    final maxDone = _weekBars.fold<int>(
+        1, (prev, b) => b.done > prev ? b.done : prev);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 16, offset: const Offset(0, 4)),
+          BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 16,
+              offset: const Offset(0, 4)),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('This week',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1A1A2E))),
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1A1A2E))),
           const SizedBox(height: 4),
           const Text('Tasks completed per day',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFAAAAAA))),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFAAAAAA))),
           const SizedBox(height: 20),
           SizedBox(
             height: 125,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: _weekBars.map((bar) {
-                final frac = bar.total == 0 ? 0.0 : bar.done / maxDone;
-                final allDone = bar.total > 0 && bar.done == bar.total;
+                final frac =
+                    bar.total == 0 ? 0.0 : bar.done / maxDone;
+                final allDone =
+                    bar.total > 0 && bar.done == bar.total;
                 return Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -344,18 +411,22 @@ class _HomeScreenState extends State<HomeScreen> {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                                color: allDone ? const Color(0xFF2D6A4F) : const Color(0xFF888888),
+                                color: allDone
+                                    ? const Color(0xFF2D6A4F)
+                                    : const Color(0xFF888888),
                               )),
                         const SizedBox(height: 4),
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 400),
-                          height: 70 * frac + (bar.total == 0 ? 4 : 0),
+                          height: 70 * frac +
+                              (bar.total == 0 ? 4 : 0),
                           decoration: BoxDecoration(
                             color: bar.total == 0
                                 ? const Color(0xFFEEEEEE)
                                 : allDone
                                     ? const Color(0xFF2D6A4F)
-                                    : const Color(0xFF2D6A4F).withOpacity(0.35),
+                                    : const Color(0xFF2D6A4F)
+                                        .withOpacity(0.35),
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
@@ -363,15 +434,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(bar.label,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: bar.isToday ? FontWeight.w900 : FontWeight.w600,
-                              color: bar.isToday ? const Color(0xFF2D6A4F) : const Color(0xFF888888),
+                              fontWeight: bar.isToday
+                                  ? FontWeight.w900
+                                  : FontWeight.w600,
+                              color: bar.isToday
+                                  ? const Color(0xFF2D6A4F)
+                                  : const Color(0xFF888888),
                             )),
                         if (bar.isToday)
                           Container(
                             margin: const EdgeInsets.only(top: 3),
                             width: 5, height: 5,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF2D6A4F), shape: BoxShape.circle,
+                              color: Color(0xFF2D6A4F),
+                              shape: BoxShape.circle,
                             ),
                           ),
                       ],
@@ -388,7 +464,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildSectionLabel(String text) {
     return Text(text,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF888888)));
+        style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF888888)));
   }
 
   Widget _buildCategoryRow() {
@@ -410,19 +489,28 @@ class _HomeScreenState extends State<HomeScreen> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.grey.shade200),
               boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
+                BoxShadow(
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2)),
               ],
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text('$doneCount',
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF1A1A2E))),
+                    style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1A1A2E))),
                 const SizedBox(height: 6),
                 Text(cat.name.toLowerCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF888888), fontWeight: FontWeight.w600)),
+                    style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF888888),
+                        fontWeight: FontWeight.w600)),
               ],
             ),
           );
@@ -438,7 +526,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_monthlyDone.isEmpty) {
       return Container(
         height: 120,
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(
+            color: Colors.white, borderRadius: BorderRadius.circular(16)),
         child: const Center(
           child: Text('No completed tasks this month',
               style: TextStyle(color: Color(0xFF888888), fontSize: 13)),
@@ -446,7 +535,9 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    final maxVal = _monthlyDone.values.fold(1, (prev, e) => e > prev ? e : prev).toDouble();
+    final maxVal = _monthlyDone.values
+        .fold(1, (prev, e) => e > prev ? e : prev)
+        .toDouble();
 
     return Container(
       height: 140,
@@ -455,7 +546,10 @@ class _HomeScreenState extends State<HomeScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
+          BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2)),
         ],
       ),
       child: Row(
@@ -496,17 +590,22 @@ class _HomeScreenState extends State<HomeScreen> {
             const Text('⚠️', style: TextStyle(fontSize: 48)),
             const SizedBox(height: 16),
             const Text('Something went wrong',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF1A1A2E))),
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1A1A2E))),
             const SizedBox(height: 8),
             Text(_error ?? 'Unknown error',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF888888))),
+                style: const TextStyle(
+                    fontSize: 12, color: Color(0xFF888888))),
             const SizedBox(height: 24),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2D6A4F),
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: _loadAll,
               child: const Text('Retry'),
@@ -521,21 +620,34 @@ class _HomeScreenState extends State<HomeScreen> {
 class _StatCard extends StatelessWidget {
   final String emoji, value, label;
   final Color color, textColor;
-  const _StatCard({required this.emoji, required this.value, required this.label, required this.color, required this.textColor});
+  const _StatCard(
+      {required this.emoji,
+      required this.value,
+      required this.label,
+      required this.color,
+      required this.textColor});
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(
+            color: color, borderRadius: BorderRadius.circular(20)),
         child: Column(
           children: [
             Text(emoji, style: const TextStyle(fontSize: 24)),
             const SizedBox(height: 6),
-            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: textColor)),
+            Text(value,
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: textColor)),
             Text(label,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: textColor.withOpacity(0.65)),
+                style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: textColor.withOpacity(0.65)),
                 textAlign: TextAlign.center),
           ],
         ),
@@ -548,5 +660,9 @@ class _DayBar {
   final String label;
   final int done, total;
   final bool isToday;
-  const _DayBar({required this.label, required this.done, required this.total, required this.isToday});
+  const _DayBar(
+      {required this.label,
+      required this.done,
+      required this.total,
+      required this.isToday});
 }

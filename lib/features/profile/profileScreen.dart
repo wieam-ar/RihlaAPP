@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:rihla_app/features/auth/login/loginScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class Profilescreen extends StatefulWidget {
@@ -25,9 +26,9 @@ class _ProfileScreenState extends State<Profilescreen> {
 
   // Keys are prefixed with UID → data is per-user
   String get _uid => _auth.currentUser?.uid ?? 'guest';
-  String get _keyName  => 'profile_name_$_uid';
+  String get _keyName => 'profile_name_$_uid';
   String get _keyPhone => 'profile_phone_$_uid';
-  String get _keyBio   => 'profile_bio_$_uid';
+  String get _keyBio => 'profile_bio_$_uid';
   String get _keyImage => 'profile_image_$_uid';
 
   @override
@@ -48,10 +49,10 @@ class _ProfileScreenState extends State<Profilescreen> {
     final prefs = await SharedPreferences.getInstance();
     final user = _auth.currentUser;
     setState(() {
-      _email       = user?.email ?? '';
-      _displayName = prefs.getString(_keyName)  ?? user?.displayName ?? '';
-      _phone       = prefs.getString(_keyPhone) ?? '';
-      _bio         = prefs.getString(_keyBio)   ?? '';
+      _email = user?.email ?? '';
+      _displayName = prefs.getString(_keyName) ?? user?.displayName ?? '';
+      _phone = prefs.getString(_keyPhone) ?? '';
+      _bio = prefs.getString(_keyBio) ?? '';
       _localImagePath = prefs.getString(_keyImage);
       _loading = false;
     });
@@ -64,16 +65,18 @@ class _ProfileScreenState extends State<Profilescreen> {
   }) async {
     setState(() => _saving = true);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyName,  name);
+    await prefs.setString(_keyName, name);
     await prefs.setString(_keyPhone, phone);
-    await prefs.setString(_keyBio,   bio);
+    await prefs.setString(_keyBio, bio);
 
-    try { await _auth.currentUser?.updateDisplayName(name); } catch (_) {}
+    try {
+      await _auth.currentUser?.updateDisplayName(name);
+    } catch (_) {}
 
     setState(() {
       _displayName = name;
       _phone = phone;
-      _bio   = bio;
+      _bio = bio;
       _saving = false;
     });
 
@@ -83,7 +86,9 @@ class _ProfileScreenState extends State<Profilescreen> {
           content: const Text('Profile updated ✓'),
           backgroundColor: const Color(0xFF2D6A4F),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           margin: const EdgeInsets.all(16),
         ),
       );
@@ -104,10 +109,10 @@ class _ProfileScreenState extends State<Profilescreen> {
   }
 
   void _showEditSheet() {
-    final nameCtrl  = TextEditingController(text: _displayName);
+    final nameCtrl = TextEditingController(text: _displayName);
     final phoneCtrl = TextEditingController(text: _phone);
-    final bioCtrl   = TextEditingController(text: _bio);
-    final formKey   = GlobalKey<FormState>();
+    final bioCtrl = TextEditingController(text: _bio);
+    final formKey = GlobalKey<FormState>();
 
     showModalBottomSheet(
       context: context,
@@ -118,7 +123,9 @@ class _ProfileScreenState extends State<Profilescreen> {
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
-          left: 24, right: 24, top: 24,
+          left: 24,
+          right: 24,
+          top: 24,
           bottom: MediaQuery.of(ctx).viewInsets.bottom + 32,
         ),
         child: Form(
@@ -129,7 +136,8 @@ class _ProfileScreenState extends State<Profilescreen> {
             children: [
               Center(
                 child: Container(
-                  width: 40, height: 4,
+                  width: 40,
+                  height: 4,
                   decoration: BoxDecoration(
                     color: Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(2),
@@ -137,39 +145,61 @@ class _ProfileScreenState extends State<Profilescreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('Edit Profile',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF1A1A2E))),
+              const Text(
+                'Edit Profile',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1A1A2E),
+                ),
+              ),
               const SizedBox(height: 20),
-              _sheetField(controller: nameCtrl, label: 'Full Name',
-                  icon: Icons.person_outline_rounded,
-                  validator: (v) => v!.trim().isEmpty ? 'Required' : null),
+              _sheetField(
+                controller: nameCtrl,
+                label: 'Full Name',
+                icon: Icons.person_outline_rounded,
+                validator: (v) => v!.trim().isEmpty ? 'Required' : null,
+              ),
               const SizedBox(height: 14),
-              _sheetField(controller: phoneCtrl, label: 'Phone',
-                  icon: Icons.phone_outlined, keyboardType: TextInputType.phone),
+              _sheetField(
+                controller: phoneCtrl,
+                label: 'Phone',
+                icon: Icons.phone_outlined,
+                keyboardType: TextInputType.phone,
+              ),
               const SizedBox(height: 14),
-              _sheetField(controller: bioCtrl, label: 'Bio',
-                  icon: Icons.edit_note_rounded, maxLines: 3),
+              _sheetField(
+                controller: bioCtrl,
+                label: 'Bio',
+                icon: Icons.edit_note_rounded,
+                maxLines: 3,
+              ),
               const SizedBox(height: 24),
               SizedBox(
-                width: double.infinity, height: 52,
+                width: double.infinity,
+                height: 52,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF2D6A4F),
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                   onPressed: () async {
                     if (!formKey.currentState!.validate()) return;
                     Navigator.pop(ctx);
                     await _saveProfile(
-                      name:  nameCtrl.text.trim(),
+                      name: nameCtrl.text.trim(),
                       phone: phoneCtrl.text.trim(),
-                      bio:   bioCtrl.text.trim(),
+                      bio: bioCtrl.text.trim(),
                     );
                   },
-                  child: const Text('Save Changes',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  child: const Text(
+                    'Save Changes',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
             ],
@@ -192,14 +222,21 @@ class _ProfileScreenState extends State<Profilescreen> {
       keyboardType: keyboardType,
       maxLines: maxLines,
       validator: validator,
-      style: const TextStyle(fontSize: 15, color: Color(0xFF1A1A2E), fontWeight: FontWeight.w500),
+      style: const TextStyle(
+        fontSize: 15,
+        color: Color(0xFF1A1A2E),
+        fontWeight: FontWeight.w500,
+      ),
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: const Color(0xFF2D6A4F), size: 20),
         filled: true,
         fillColor: const Color(0xFFF5F8F6),
         labelStyle: const TextStyle(color: Color(0xFF9DB5AF)),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: Colors.grey.shade200),
@@ -221,10 +258,17 @@ class _ProfileScreenState extends State<Profilescreen> {
       context: context,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Sign Out?',
-            style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1A1A2E))),
-        content: const Text('You will be returned to the login screen.',
-            style: TextStyle(color: Color(0xFF888888))),
+        title: const Text(
+          'Sign Out?',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF1A1A2E),
+          ),
+        ),
+        content: const Text(
+          'You will be returned to the login screen.',
+          style: TextStyle(color: Color(0xFF888888)),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -234,13 +278,24 @@ class _ProfileScreenState extends State<Profilescreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red.shade400,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(context); // ferme le dialog
               await _auth.signOut();
+              if (mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false, // supprime tout l'historique
+                );
+              }
             },
-            child: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Sign Out',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -253,7 +308,9 @@ class _ProfileScreenState extends State<Profilescreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F8F6),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF2D6A4F)))
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFF2D6A4F)),
+            )
           : CustomScrollView(
               slivers: [
                 _buildSliverAppBar(),
@@ -307,28 +364,34 @@ class _ProfileScreenState extends State<Profilescreen> {
                     GestureDetector(
                       onTap: _pickImage,
                       child: Container(
-                        width: 100, height: 100,
+                        width: 100,
+                        height: 100,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 3),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.25),
-                              blurRadius: 16, offset: const Offset(0, 6),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
                             ),
                           ],
                         ),
                         child: ClipOval(
                           child: _localImagePath != null
-                              ? Image.file(File(_localImagePath!),
+                              ? Image.file(
+                                  File(_localImagePath!),
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => _defaultAvatar())
+                                  errorBuilder: (_, __, ___) =>
+                                      _defaultAvatar(),
+                                )
                               : _defaultAvatar(),
                         ),
                       ),
                     ),
                     Positioned(
-                      right: 0, bottom: 0,
+                      right: 0,
+                      bottom: 0,
                       child: GestureDetector(
                         onTap: _pickImage,
                         child: Container(
@@ -337,11 +400,17 @@ class _ProfileScreenState extends State<Profilescreen> {
                             color: Colors.white,
                             shape: BoxShape.circle,
                             boxShadow: [
-                              BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 8),
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.15),
+                                blurRadius: 8,
+                              ),
                             ],
                           ),
-                          child: const Icon(Icons.camera_alt_rounded,
-                              size: 15, color: Color(0xFF2D6A4F)),
+                          child: const Icon(
+                            Icons.camera_alt_rounded,
+                            size: 15,
+                            color: Color(0xFF2D6A4F),
+                          ),
                         ),
                       ),
                     ),
@@ -352,22 +421,30 @@ class _ProfileScreenState extends State<Profilescreen> {
                 Text(
                   _displayName.isEmpty ? 'Your Name' : _displayName,
                   style: const TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w800,
-                    color: Colors.white, letterSpacing: -0.3,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: -0.3,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _email,
-                  style: TextStyle(fontSize: 13, color: Colors.white.withOpacity(0.75),
-                      fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.white.withOpacity(0.75),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 const SizedBox(height: 16),
 
                 GestureDetector(
                   onTap: _showEditSheet,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(20),
@@ -378,9 +455,14 @@ class _ProfileScreenState extends State<Profilescreen> {
                       children: [
                         Icon(Icons.edit_rounded, color: Colors.white, size: 15),
                         SizedBox(width: 6),
-                        Text('Edit Profile',
-                            style: TextStyle(color: Colors.white, fontSize: 13,
-                                fontWeight: FontWeight.w600)),
+                        Text(
+                          'Edit Profile',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -395,13 +477,24 @@ class _ProfileScreenState extends State<Profilescreen> {
 
   Widget _defaultAvatar() {
     final initials = _displayName.isNotEmpty
-        ? _displayName.trim().split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join()
+        ? _displayName
+              .trim()
+              .split(' ')
+              .map((e) => e.isNotEmpty ? e[0] : '')
+              .take(2)
+              .join()
         : (_email.isNotEmpty ? _email[0].toUpperCase() : '?');
     return Container(
       color: const Color(0xFF40916C),
       child: Center(
-        child: Text(initials.toUpperCase(),
-            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: Colors.white)),
+        child: Text(
+          initials.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
       ),
     );
   }
@@ -413,14 +506,23 @@ class _ProfileScreenState extends State<Profilescreen> {
         children: [
           _sectionTitle('Personal Info'),
           const SizedBox(height: 12),
-          _infoRow(Icons.person_rounded, 'Name',
-              _displayName.isEmpty ? '—' : _displayName),
+          _infoRow(
+            Icons.person_rounded,
+            'Name',
+            _displayName.isEmpty ? '—' : _displayName,
+          ),
           _divider(),
-          _infoRow(Icons.email_outlined, 'Email',
-              _email.isEmpty ? '—' : _email),
+          _infoRow(
+            Icons.email_outlined,
+            'Email',
+            _email.isEmpty ? '—' : _email,
+          ),
           _divider(),
-          _infoRow(Icons.phone_outlined, 'Phone',
-              _phone.isEmpty ? '—' : _phone),
+          _infoRow(
+            Icons.phone_outlined,
+            'Phone',
+            _phone.isEmpty ? '—' : _phone,
+          ),
           if (_bio.isNotEmpty) ...[
             _divider(),
             _infoRow(Icons.edit_note_rounded, 'Bio', _bio),
@@ -441,14 +543,24 @@ class _ProfileScreenState extends State<Profilescreen> {
         children: [
           _sectionTitle('Account Details'),
           const SizedBox(height: 12),
-          _infoRow(Icons.fingerprint_rounded, 'User ID',
-              '${_uid.substring(0, 8)}...', small: true),
+          _infoRow(
+            Icons.fingerprint_rounded,
+            'User ID',
+            '${_uid.substring(0, 8)}...',
+            small: true,
+          ),
           _divider(),
-          _infoRow(Icons.calendar_today_outlined, 'Member since',
-              fmt(user?.metadata.creationTime)),
+          _infoRow(
+            Icons.calendar_today_outlined,
+            'Member since',
+            fmt(user?.metadata.creationTime),
+          ),
           _divider(),
-          _infoRow(Icons.login_rounded, 'Last login',
-              fmt(user?.metadata.lastSignInTime)),
+          _infoRow(
+            Icons.login_rounded,
+            'Last login',
+            fmt(user?.metadata.lastSignInTime),
+          ),
           _divider(),
           _infoRow(
             user?.emailVerified == true
@@ -501,18 +613,30 @@ class _ProfileScreenState extends State<Profilescreen> {
     );
   }
 
-  Widget _sectionTitle(String text) => Text(text,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
-          color: Color(0xFF888888), letterSpacing: 0.5));
+  Widget _sectionTitle(String text) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      color: Color(0xFF888888),
+      letterSpacing: 0.5,
+    ),
+  );
 
-  Widget _infoRow(IconData icon, String label, String value,
-      {Color? valueColor, bool small = false}) {
+  Widget _infoRow(
+    IconData icon,
+    String label,
+    String value, {
+    Color? valueColor,
+    bool small = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
           Container(
-            width: 36, height: 36,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: const Color(0xFFF0F4F2),
               borderRadius: BorderRadius.circular(10),
@@ -524,13 +648,23 @@ class _ProfileScreenState extends State<Profilescreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11,
-                    color: Color(0xFF888888), fontWeight: FontWeight.w600)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF888888),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(value, style: TextStyle(
-                  fontSize: small ? 12 : 14, fontWeight: FontWeight.w600,
-                  color: valueColor ?? const Color(0xFF1A1A2E),
-                )),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: small ? 12 : 14,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor ?? const Color(0xFF1A1A2E),
+                  ),
+                ),
               ],
             ),
           ),
@@ -556,8 +690,12 @@ class _ProfileScreenState extends State<Profilescreen> {
         child: Row(
           children: [
             Container(
-              width: 42, height: 42,
-              decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(12)),
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Icon(icon, color: iconColor, size: 20),
             ),
             const SizedBox(width: 14),
@@ -565,14 +703,30 @@ class _ProfileScreenState extends State<Profilescreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
-                      color: titleColor ?? const Color(0xFF1A1A2E))),
-                  Text(subtitle, style: const TextStyle(fontSize: 12,
-                      color: Color(0xFF888888), fontWeight: FontWeight.w500)),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: titleColor ?? const Color(0xFF1A1A2E),
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF888888),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: Colors.grey.shade300, size: 22),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.grey.shade300,
+              size: 22,
+            ),
           ],
         ),
       ),
@@ -595,8 +749,11 @@ class _Card extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05),
-              blurRadius: 16, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: child,
