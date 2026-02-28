@@ -42,6 +42,16 @@ class _DayScreenState extends State<DayScreen> {
   void initState() {
     super.initState();
     _loadTasks();
+     SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white, // top bar
+      statusBarIconBrightness: Brightness.dark, // icons black
+      
+      systemNavigationBarColor: Colors.white, // bottom bar
+      systemNavigationBarIconBrightness: Brightness.dark, // icons black
+    ),
+  );
+
   }
 
   @override

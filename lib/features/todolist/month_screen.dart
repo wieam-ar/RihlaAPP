@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:rihla_app/data/models/category.dart';
 import 'package:rihla_app/data/servives/task_storage.dart';
 import 'package:rihla_app/features/todolist/daysScreen.dart';
@@ -31,6 +32,16 @@ class _MonthScreenState extends State<MonthScreen> {
     final now = DateTime.now();
     _year = now.year;
     _month = now.month;
+     SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white, // top bar
+      statusBarIconBrightness: Brightness.dark, // icons black
+      
+      systemNavigationBarColor: Colors.white, // bottom bar
+      systemNavigationBarIconBrightness: Brightness.dark, // icons black
+    ),
+  );
+
     _loadData();
   }
 

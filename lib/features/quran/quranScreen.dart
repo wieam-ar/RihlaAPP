@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:rihla_app/core/widgets/hero/hero_banner.dart';
 import 'package:rihla_app/core/widgets/hero/surah_card.dart';
@@ -56,6 +57,16 @@ class _QuranScreenState extends State<Quranscreen>
       if (show != _showStickySearch) setState(() => _showStickySearch = show);
     });
     _fetchSurahs();
+     SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white, // top bar
+      statusBarIconBrightness: Brightness.dark, // icons black
+      
+      systemNavigationBarColor: Colors.white, // bottom bar
+      systemNavigationBarIconBrightness: Brightness.dark, // icons black
+    ),
+  );
+
   }
 
   @override
@@ -101,7 +112,7 @@ class _QuranScreenState extends State<Quranscreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _C.bg,
+      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
       // light status bar icons
       body: Stack(
         children: [

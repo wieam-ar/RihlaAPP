@@ -40,10 +40,16 @@ class _JuzReadScreenState extends State<JuzReadScreen>
     );
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeIn);
     _fetchJuz();
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white, // top bar
+      statusBarIconBrightness: Brightness.dark, // icons black
+      
+      systemNavigationBarColor: Colors.white, // bottom bar
+      systemNavigationBarIconBrightness: Brightness.dark, // icons black
+    ),
+  );
+
   }
 
   @override

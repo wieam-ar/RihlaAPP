@@ -7,12 +7,16 @@ import 'package:flutter/services.dart';
 // ════════════════════════════════════════════════════════════
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
+   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
-      statusBarColor: Color.fromARGB(255, 255, 255, 255),
-      statusBarIconBrightness: Brightness.dark,
+      statusBarColor: Colors.white, // Barre du haut
+      statusBarIconBrightness: Brightness.dark, // Icônes noires
+      
+      systemNavigationBarColor: Colors.white, // Barre du bas
+      systemNavigationBarIconBrightness: Brightness.dark, // Icônes noires
     ),
   );
+
   runApp(const Alarmescreen());
 }
 
@@ -48,9 +52,8 @@ abstract final class _C {
   );
 }
 
-// ════════════════════════════════════════════════════════════
+
 //  MODÈLE
-// ════════════════════════════════════════════════════════════
 class AlarmModel {
   String id;
   String label;

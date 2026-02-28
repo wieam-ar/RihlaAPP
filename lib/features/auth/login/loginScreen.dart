@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:rihla_app/core/widgets/navigation/navigation.dart';
 import 'package:rihla_app/features/auth/register/registerScreen.dart';
 import 'package:rihla_app/features/dashboard/HomeScreen.dart';
@@ -75,6 +76,20 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => isLoading = false);
     }
   }
+}
+@override
+void initState() {
+  super.initState();
+
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white, // top bar
+      statusBarIconBrightness: Brightness.dark, // icons black
+      
+      systemNavigationBarColor: Colors.white, // bottom bar
+      systemNavigationBarIconBrightness: Brightness.dark, // icons black
+    ),
+  );
 }
   @override
   Widget build(BuildContext context) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:rihla_app/data/models/category.dart';
 import 'package:rihla_app/features/todolist/month_screen.dart';
 
@@ -34,17 +35,6 @@ class Todolistscreen extends StatelessWidget {
   Widget _buildHeader() {
     return Row(
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: const Color(0xFF2D6A4F),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Center(
-            child: Text('🌙', style: TextStyle(fontSize: 22)),
-          ),
-        ),
         const SizedBox(width: 12),
         const Text(
           'Rihla',
@@ -202,7 +192,7 @@ class Todolistscreen extends StatelessWidget {
         crossAxisCount: 2,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 1.0,
+        childAspectRatio: 0.88,
       ),
       itemBuilder: (context, index) {
         return _CategoryCard(category: appCategories[index]);
@@ -236,6 +226,16 @@ class _CategoryCardState extends State<_CategoryCard>
     _scaleAnim = Tween<double>(begin: 1.0, end: 0.95).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
+     SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white, // top bar
+      statusBarIconBrightness: Brightness.dark, // icons black
+      
+      systemNavigationBarColor: Colors.white, // bottom bar
+      systemNavigationBarIconBrightness: Brightness.dark, // icons black
+    ),
+  );
+
   }
 
   @override

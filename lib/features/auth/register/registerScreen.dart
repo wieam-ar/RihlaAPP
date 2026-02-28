@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:rihla_app/features/auth/login/loginScreen.dart';
 
 const primaryColor = Color(0xFF2F6F5E);
@@ -30,6 +31,16 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   @override
   void initState() {
+     SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white, // top bar
+      statusBarIconBrightness: Brightness.dark, // icons black
+      
+      systemNavigationBarColor: Colors.white, // bottom bar
+      systemNavigationBarIconBrightness: Brightness.dark, // icons black
+    ),
+  );
+
     super.initState();
     _animController = AnimationController(
       vsync: this,
@@ -42,6 +53,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
     _animController.forward();
   }
+
+
+ 
 
   @override
   void dispose() {

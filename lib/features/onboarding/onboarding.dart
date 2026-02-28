@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:rihla_app/features/auth/login/loginScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,7 +25,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _controller.dispose();
     super.dispose();
   }
+@override
+void initState() {
+  super.initState();
 
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white, // top bar
+      statusBarIconBrightness: Brightness.dark, // icons black
+      
+      systemNavigationBarColor: Colors.white, // bottom bar
+      systemNavigationBarIconBrightness: Brightness.dark, // icons black
+    ),
+  );
+}
   void nextPage() async {
     if (currentIndex < images.length - 1) {
       _controller.nextPage(
