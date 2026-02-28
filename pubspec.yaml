@@ -55,6 +55,7 @@ dev_dependencies:
   http: ^1.2.0
   google_fonts: ^6.2.1
   cupertino_icons: ^1.0.6
+  image_picker: ^1.0.7
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
