@@ -194,11 +194,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildHeader(),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 10),
                           _buildBannerCard(),
-                          const SizedBox(height: 16),
-                          _buildProgressCard(),
                           const SizedBox(height: 20),
                           _buildStatsRow(),
                           const SizedBox(height: 16),
@@ -219,27 +216,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildHeader() {
-    return Row(
-      children: [
-        Container(
-          width: 36, height: 36,
-          decoration: BoxDecoration(
-            color: const Color(0xFF2D6A4F),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Center(
-              child: Text('🌿', style: TextStyle(fontSize: 18))),
-        ),
-        const SizedBox(width: 10),
-        const Text('Rihla',
-            style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1A1A2E))),
-      ],
-    );
-  }
+  
 
   Widget _buildBannerCard() {
     final message = _totalTasksToday == 0
@@ -289,44 +266,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildProgressCard() {
-    final percent = (_todayProgress * 100).round();
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFD8F3DC),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('$percent%',
-              style: const TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1A1A2E))),
-          const SizedBox(height: 4),
-          const Text("Today's progress",
-              style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF2D6A4F),
-                  fontWeight: FontWeight.w600)),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: _todayProgress,
-              minHeight: 10,
-              backgroundColor: Colors.white.withOpacity(0.5),
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(Color(0xFF2D6A4F)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  
 
   Widget _buildStatsRow() {
     final completionRate = _totalTasks == 0

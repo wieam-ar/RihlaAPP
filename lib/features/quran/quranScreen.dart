@@ -122,7 +122,6 @@ class _QuranScreenState extends State<Quranscreen>
           SafeArea(
             child: Column(
               children: [
-                _buildHeader(),
                 Expanded(
                   child: CustomScrollView(
                     controller: _scrollController,
@@ -159,58 +158,7 @@ class _QuranScreenState extends State<Quranscreen>
   }
 
   // ─── HEADER ──────────────────────────────
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-      child: Row(
-        children: [
-          Container(
-            width: 42, height: 42,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                colors: [_C.greenDeep, _C.green],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: _C.green.withOpacity(0.35),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                )
-              ],
-            ),
-            child: const Center(
-              child: Text('☽', style: TextStyle(fontSize: 18, color: Colors.white)),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            'Rihla',
-            style: GoogleFonts.amiri(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              color: _C.text,
-              letterSpacing: 1,
-            ),
-          ),
-          const Spacer(),
-          Container(
-            width: 38, height: 38,
-            decoration: BoxDecoration(
-              color: _C.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _C.border),
-            ),
-            child: const Icon(Icons.notifications_none_rounded,
-                color: _C.textMuted, size: 20),
-          ),
-        ],
-      ),
-    );
-  }
-
+  
   // ─── HERO ────────────────────────────────
   Widget _buildHero() {
     return Padding(
@@ -219,7 +167,7 @@ class _QuranScreenState extends State<Quranscreen>
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           gradient: const LinearGradient(
-            colors: [Color(0xFF1A7A55), Color(0xFF2A9D72), Color(0xFF1A7A55)],
+            colors: [ Color(0xFF2D6A4F),  Color(0xFF2D6A4F),  Color(0xFF2D6A4F)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -347,7 +295,7 @@ class _QuranScreenState extends State<Quranscreen>
           controller: _tabController,
           indicator: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [_C.greenDeep, _C.green],
+              colors: [ Color(0xFF2D6A4F),  Color(0xFF2D6A4F)],
             ),
             borderRadius: BorderRadius.circular(13),
             boxShadow: [

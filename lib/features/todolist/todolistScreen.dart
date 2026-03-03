@@ -36,15 +36,7 @@ class Todolistscreen extends StatelessWidget {
     return Row(
       children: [
         const SizedBox(width: 12),
-        const Text(
-          'Rihla',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF1A1A2E),
-            letterSpacing: -0.5,
-          ),
-        ),
+       
         const Spacer(),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -83,14 +75,14 @@ class Todolistscreen extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF2D6A4F), Color(0xFF40916C)],
+          colors: [ Color(0xFF2D6A4F),  Color(0xFF2D6A4F)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2D6A4F).withOpacity(0.35),
+            color: const  Color(0xFF2D6A4F).withOpacity(0.35),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),

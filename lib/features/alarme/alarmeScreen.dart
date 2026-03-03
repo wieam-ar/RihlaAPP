@@ -239,7 +239,6 @@ class _AlarmScreenState extends State<AlarmScreen>
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: _buildTopBar()),
             SliverToBoxAdapter(child: _buildBanner()),
             SliverToBoxAdapter(child: _buildSectionTitle()),
             if (_alarms.isEmpty)
@@ -266,47 +265,7 @@ class _AlarmScreenState extends State<AlarmScreen>
     );
   }
 
-  // ── sous-widgets ─────────────────────────────────────────────
-  Widget _buildTopBar() => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-    child: Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: _C.primaryDeep,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(
-            Icons.nightlight_round,
-            color: Colors.white,
-            size: 22,
-          ),
-        ),
-        const SizedBox(width: 10),
-        const Text(
-          'Rihla',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            color: _C.textDark,
-            letterSpacing: -0.5,
-          ),
-        ),
-        const Spacer(),
-        Text(
-          _liveTime,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: _C.textSub,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ],
-    ),
-  );
+ 
 
   Widget _buildBanner() {
     return SlideTransition(
