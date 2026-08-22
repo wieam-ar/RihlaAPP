@@ -24,7 +24,7 @@ class _MainScreenState extends State<MainScreen> {
 
   final List<Widget> _pages = const [
     HomeScreen(categories: [],),
-    Alarmescreen(),
+    PomodoroApp(),
     Quranscreen(),
     Todolistscreen(),
     Profilescreen(),

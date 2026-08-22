@@ -6,6 +6,22 @@ import 'package:rihla_app/data/models/category.dart';
 import 'package:rihla_app/data/servives/task_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// ════════════════════════════════════════════════════════════
+//  TOKENS DE DESIGN — palette sobre, contrastée, sans pastel
+// ════════════════════════════════════════════════════════════
+abstract final class _T {
+  static const paper = Color(0xFFF6F5F1); // fond général, beige très clair
+  static const surface = Colors.white; // fond des cartes
+  static const ink = Color(0xFF1B211D); // texte principal, presque noir chaud
+  static const inkSub = Color(0xFF6C7268); // texte secondaire
+  static const pine = Color(0xFF1F3B31); // vert profond, couleur de marque
+  static const pineSoft = Color(0xFF4C6459); // vert atténué pour les barres
+  static const gold = Color(0xFF8E6F3E); // bronze mat — accent "série"
+  static const slate = Color(0xFF3E4E63); // bleu ardoise — accent "taux"
+  static const line = Color(0xFFE2DFD6); // liserés / bordures fines
+  static const danger = Color(0xFFA3453B);
+}
+
 class HomeScreen extends StatefulWidget {
   final List<Category> categories;
   const HomeScreen({super.key, required this.categories});
@@ -62,7 +78,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _loadAll() async {
     if (!mounted) return;
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final now = DateTime.now();
       final Map<String, int> done = {};
@@ -113,8 +132,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final d = decoded.where((e) => e['isDone'] == true).length;
         globalDone += d;
         donePerDate[dateStr] = (donePerDate[dateStr] ?? 0) + d;
-        totalPerDate[dateStr] =
-            (totalPerDate[dateStr] ?? 0) + decoded.length;
+        totalPerDate[dateStr] = (totalPerDate[dateStr] ?? 0) + decoded.length;
       }
 
       // Streak
@@ -159,7 +177,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (e) {
       debugPrint('HomeScreen error: $e');
       if (!mounted) return;
-      setState(() { _loading = false; _error = e.toString(); });
+      setState(() {
+        _loading = false;
+        _error = e.toString();
+      });
     }
   }
 
@@ -168,178 +189,232 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return d[weekday - 1];
   }
 
-  int get _totalDoneToday =>
-      _doneCounts.values.fold(0, (a, b) => a + b);
-  int get _totalTasksToday =>
-      _totalCounts.values.fold(0, (a, b) => a + b);
+  String _monthName(int month) {
+    const names = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    return names[month - 1];
+  }
+
+  int get _totalDoneToday => _doneCounts.values.fold(0, (a, b) => a + b);
+  int get _totalTasksToday => _totalCounts.values.fold(0, (a, b) => a + b);
   double get _todayProgress =>
       _totalTasksToday == 0 ? 0.0 : _totalDoneToday / _totalTasksToday;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: _T.paper,
       body: SafeArea(
         child: _loading
             ? const Center(
-                child: CircularProgressIndicator(color: Color(0xFF2D6A4F)))
+          child: CircularProgressIndicator(
+            color: _T.pine,
+            strokeWidth: 2.5,
+          ),
+        )
             : _error != null
-                ? _buildErrorState()
-                : RefreshIndicator(
-                    color: const Color(0xFF2D6A4F),
-                    onRefresh: _loadAll,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 10),
-                          _buildBannerCard(),
-                          const SizedBox(height: 20),
-                          _buildStatsRow(),
-                          const SizedBox(height: 16),
-                          _buildWeekChart(),
-                          const SizedBox(height: 24),
-                          _buildSectionLabel('done tasks'),
-                          const SizedBox(height: 12),
-                          _buildCategoryRow(),
-                          const SizedBox(height: 24),
-                          _buildSectionLabel('Monthly progress'),
-                          const SizedBox(height: 12),
-                          _buildMonthlyChart(),
-                        ],
-                      ),
-                    ),
-                  ),
+            ? _buildErrorState()
+            : RefreshIndicator(
+          color: _T.pine,
+          onRefresh: _loadAll,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 8),
+                _buildBannerCard(),
+                const SizedBox(height: 18),
+                _buildStatsRow(),
+                const SizedBox(height: 14),
+                _buildWeekChart(),
+                const SizedBox(height: 26),
+                _buildSectionLabel('Completed by category'),
+                const SizedBox(height: 12),
+                _buildCategoryRow(),
+                const SizedBox(height: 26),
+                _buildSectionLabel('Monthly progress'),
+                const SizedBox(height: 12),
+                _buildMonthlyChart(),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  
-
+  // ── bannière du jour ────────────────────────────────────────
   Widget _buildBannerCard() {
+    final now = DateTime.now();
     final message = _totalTasksToday == 0
-        ? 'No tasks today yet. Add some!'
+        ? 'No tasks scheduled today.'
         : _totalDoneToday == _totalTasksToday
-            ? 'All done today! Great job 🎉'
-            : 'You have $_totalTasksToday tasks today. Keep going!';
+        ? 'Everything on today\'s list is complete.'
+        : '$_totalDoneToday of $_totalTasksToday tasks completed today.';
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(22, 22, 20, 22),
       decoration: BoxDecoration(
-        color: const Color(0xFF2D6A4F),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2D6A4F).withOpacity(0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: _T.pine,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Get Started',
-                    style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white)),
+                Text(
+                  '${_shortDay(now.weekday) == 'Su' ? 'Sunday' : _fullWeekday(now.weekday)}, ${_monthName(now.month)} ${now.day}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xB3FFFFFF),
+                    letterSpacing: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Today\'s overview',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    letterSpacing: -0.3,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text(message,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.white.withOpacity(0.85),
-                        height: 1.4)),
+                Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xCCFFFFFF),
+                    height: 1.4,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          const Text('🏆', style: TextStyle(fontSize: 52)),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: 58,
+            height: 58,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 58,
+                  height: 58,
+                  child: CircularProgressIndicator(
+                    value: _todayProgress.clamp(0.0, 1.0),
+                    strokeWidth: 4,
+                    strokeCap: StrokeCap.round,
+                    backgroundColor: Colors.white.withOpacity(0.18),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      Color(0xFFD8C89B),
+                    ),
+                  ),
+                ),
+                Text(
+                  '${(_todayProgress * 100).round()}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  
+  String _fullWeekday(int weekday) {
+    const names = [
+      'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+      'Friday', 'Saturday', 'Sunday',
+    ];
+    return names[weekday - 1];
+  }
 
+  // ── rangée de statistiques ─────────────────────────────────
   Widget _buildStatsRow() {
-    final completionRate = _totalTasks == 0
-        ? 0
-        : ((_totalDone / _totalTasks) * 100).round();
+    final completionRate =
+    _totalTasks == 0 ? 0 : ((_totalDone / _totalTasks) * 100).round();
     return Row(
       children: [
         _StatCard(
-          emoji: '🔥',
+          icon: Icons.local_fire_department_outlined,
           value: '$_streakDays',
           label: 'Day streak',
-          color: const Color(0xFFFFF0D6),
-          textColor: const Color(0xFF7A4A00),
+          accent: _T.gold,
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         _StatCard(
-          emoji: '✅',
+          icon: Icons.check_circle_outline,
           value: '$_totalDone',
           label: 'Tasks done',
-          color: const Color(0xFFD4E9D7),
-          textColor: const Color(0xFF2D6A4F),
+          accent: _T.pine,
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         _StatCard(
-          emoji: '📊',
+          icon: Icons.insights_outlined,
           value: '$completionRate%',
-          label: 'Rate',
-          color: const Color(0xFFD6E4F7),
-          textColor: const Color(0xFF1A4A7A),
+          label: 'Completion',
+          accent: _T.slate,
         ),
       ],
     );
   }
 
+  // ── graphique hebdomadaire ──────────────────────────────────
   Widget _buildWeekChart() {
-    final maxDone = _weekBars.fold<int>(
-        1, (prev, b) => b.done > prev ? b.done : prev);
+    final maxDone =
+    _weekBars.fold<int>(1, (prev, b) => b.done > prev ? b.done : prev);
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 16,
-              offset: const Offset(0, 4)),
-        ],
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _T.line, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('This week',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1A1A2E))),
-          const SizedBox(height: 4),
-          const Text('Tasks completed per day',
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFAAAAAA))),
+          const Text(
+            'This week',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: _T.ink,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 3),
+          const Text(
+            'Tasks completed per day',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: _T.inkSub,
+            ),
+          ),
           const SizedBox(height: 20),
           SizedBox(
-            height: 125,
+            height: 118,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: _weekBars.map((bar) {
-                final frac =
-                    bar.total == 0 ? 0.0 : bar.done / maxDone;
-                final allDone =
-                    bar.total > 0 && bar.done == bar.total;
+                final frac = bar.total == 0 ? 0.0 : bar.done / maxDone;
+                final allDone = bar.total > 0 && bar.done == bar.total;
                 return Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -347,49 +422,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         if (bar.done > 0)
-                          Text('${bar.done}',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: allDone
-                                    ? const Color(0xFF2D6A4F)
-                                    : const Color(0xFF888888),
-                              )),
+                          Text(
+                            '${bar.done}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: allDone ? _T.pine : _T.inkSub,
+                            ),
+                          ),
                         const SizedBox(height: 4),
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 400),
-                          height: 70 * frac +
-                              (bar.total == 0 ? 4 : 0),
+                          height: 66 * frac + (bar.total == 0 ? 3 : 0),
                           decoration: BoxDecoration(
                             color: bar.total == 0
-                                ? const Color(0xFFEEEEEE)
+                                ? _T.line
                                 : allDone
-                                    ? const Color(0xFF2D6A4F)
-                                    : const Color(0xFF2D6A4F)
-                                        .withOpacity(0.35),
-                            borderRadius: BorderRadius.circular(8),
+                                ? _T.pine
+                                : _T.pineSoft.withOpacity(0.55),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(bar.label,
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.only(top: 8),
+                          decoration: bar.isToday
+                              ? const Border(
+                            top: BorderSide(color: _T.pine, width: 1.5),
+                          ).toBoxDecoration()
+                              : const BoxDecoration(),
+                          child: Text(
+                            bar.label,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: bar.isToday
-                                  ? FontWeight.w900
-                                  : FontWeight.w600,
-                              color: bar.isToday
-                                  ? const Color(0xFF2D6A4F)
-                                  : const Color(0xFF888888),
-                            )),
-                        if (bar.isToday)
-                          Container(
-                            margin: const EdgeInsets.only(top: 3),
-                            width: 5, height: 5,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF2D6A4F),
-                              shape: BoxShape.circle,
+                              fontWeight:
+                              bar.isToday ? FontWeight.w800 : FontWeight.w500,
+                              color: bar.isToday ? _T.pine : _T.inkSub,
                             ),
                           ),
+                        ),
                       ],
                     ),
                   ),
@@ -403,54 +476,62 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildSectionLabel(String text) {
-    return Text(text,
-        style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF888888)));
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        color: _T.inkSub,
+        letterSpacing: 0.4,
+      ),
+    );
   }
 
+  // ── rangée de catégories ────────────────────────────────────
   Widget _buildCategoryRow() {
     if (widget.categories.isEmpty) return const SizedBox.shrink();
     return SizedBox(
-      height: 110,
+      height: 96,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: widget.categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, i) {
           final cat = widget.categories[i];
           final doneCount = _doneCounts[cat.id] ?? 0;
           return Container(
-            width: 90,
-            padding: const EdgeInsets.all(14),
+            width: 96,
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2)),
-              ],
+              color: _T.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _T.line, width: 1),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('$doneCount',
-                    style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1A1A2E))),
-                const SizedBox(height: 6),
-                Text(cat.name.toLowerCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF888888),
-                        fontWeight: FontWeight.w600)),
+                Text(
+                  '$doneCount',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: _T.ink,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  cat.name.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: _T.inkSub,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
               ],
             ),
           );
@@ -459,38 +540,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  // ── graphique mensuel ───────────────────────────────────────
   Widget _buildMonthlyChart() {
     final now = DateTime.now();
     final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
 
     if (_monthlyDone.isEmpty) {
       return Container(
-        height: 120,
+        height: 110,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(16)),
-        child: const Center(
-          child: Text('No completed tasks this month',
-              style: TextStyle(color: Color(0xFF888888), fontSize: 13)),
+          color: _T.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _T.line, width: 1),
+        ),
+        child: const Text(
+          'No completed tasks this month',
+          style: TextStyle(color: _T.inkSub, fontSize: 13),
         ),
       );
     }
 
-    final maxVal = _monthlyDone.values
-        .fold(1, (prev, e) => e > prev ? e : prev)
-        .toDouble();
+    final maxVal =
+    _monthlyDone.values.fold(1, (prev, e) => e > prev ? e : prev).toDouble();
 
     return Container(
-      height: 140,
+      height: 132,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2)),
-        ],
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _T.line, width: 1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -498,7 +578,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           final day = i + 1;
           final val = _monthlyDone[day] ?? 0;
           final isToday = day == now.day;
-          final barHeight = val == 0 ? 4.0 : (val / maxVal) * 88;
+          final barHeight = val == 0 ? 3.0 : (val / maxVal) * 84;
           return Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 1),
@@ -506,11 +586,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 height: barHeight,
                 decoration: BoxDecoration(
                   color: val == 0
-                      ? Colors.grey.shade200
+                      ? _T.line
                       : isToday
-                          ? const Color(0xFF1B4332)
-                          : const Color(0xFF2D6A4F),
-                  borderRadius: BorderRadius.circular(3),
+                      ? _T.pine
+                      : _T.pineSoft,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
@@ -520,6 +600,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  // ── état d'erreur ───────────────────────────────────────────
   Widget _buildErrorState() {
     return Center(
       child: Padding(
@@ -527,25 +608,45 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('⚠️', style: TextStyle(fontSize: 48)),
-            const SizedBox(height: 16),
-            const Text('Something went wrong',
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A1A2E))),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: _T.danger.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                color: _T.danger,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Something went wrong',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: _T.ink,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text(_error ?? 'Unknown error',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 12, color: Color(0xFF888888))),
+            Text(
+              _error ?? 'Unknown error',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: _T.inkSub),
+            ),
             const SizedBox(height: 24),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2D6A4F),
+                backgroundColor: _T.pine,
                 foregroundColor: Colors.white,
+                elevation: 0,
+                padding:
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               onPressed: _loadAll,
               child: const Text('Retry'),
@@ -557,38 +658,53 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 }
 
+// ════════════════════════════════════════════════════════════
+//  CARTE STATISTIQUE — icône ligne + accent, sans fond pastel
+// ════════════════════════════════════════════════════════════
 class _StatCard extends StatelessWidget {
-  final String emoji, value, label;
-  final Color color, textColor;
-  const _StatCard(
-      {required this.emoji,
-      required this.value,
-      required this.label,
-      required this.color,
-      required this.textColor});
+  final IconData icon;
+  final String value, label;
+  final Color accent;
+  const _StatCard({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.accent,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
         decoration: BoxDecoration(
-            color: color, borderRadius: BorderRadius.circular(20)),
+          color: _T.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _T.line, width: 1),
+        ),
         child: Column(
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 24)),
-            const SizedBox(height: 6),
-            Text(value,
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: textColor)),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: textColor.withOpacity(0.65)),
-                textAlign: TextAlign.center),
+            Icon(icon, size: 20, color: accent),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                color: _T.ink,
+                letterSpacing: -0.4,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: _T.inkSub,
+              ),
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),
@@ -600,9 +716,15 @@ class _DayBar {
   final String label;
   final int done, total;
   final bool isToday;
-  const _DayBar(
-      {required this.label,
-      required this.done,
-      required this.total,
-      required this.isToday});
+  const _DayBar({
+    required this.label,
+    required this.done,
+    required this.total,
+    required this.isToday,
+  });
+}
+
+// petit utilitaire pour transformer une Border en BoxDecoration inline
+extension on Border {
+  BoxDecoration toBoxDecoration() => BoxDecoration(border: this);
 }
