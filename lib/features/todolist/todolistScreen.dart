@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rihla_app/data/models/category.dart';
 import 'package:rihla_app/features/todolist/month_screen.dart';
+import 'package:rihla_app/data/servives/ads_service.dart'; // ⬅️ ZID HADI (adapte l path l path dyal ads_service.dart 3andk)
 
 
 class Todolistscreen extends StatelessWidget {
@@ -36,7 +37,7 @@ class Todolistscreen extends StatelessWidget {
     return Row(
       children: [
         const SizedBox(width: 12),
-       
+
         const Spacer(),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -218,15 +219,15 @@ class _CategoryCardState extends State<_CategoryCard>
     _scaleAnim = Tween<double>(begin: 1.0, end: 0.95).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
-     SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.white, // top bar
-      statusBarIconBrightness: Brightness.dark, // icons black
-      
-      systemNavigationBarColor: Colors.white, // bottom bar
-      systemNavigationBarIconBrightness: Brightness.dark, // icons black
-    ),
-  );
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.white, // top bar
+        statusBarIconBrightness: Brightness.dark, // icons black
+
+        systemNavigationBarColor: Colors.white, // bottom bar
+        systemNavigationBarIconBrightness: Brightness.dark, // icons black
+      ),
+    );
 
   }
 
@@ -243,6 +244,11 @@ class _CategoryCardState extends State<_CategoryCard>
       onTapDown: (_) => _controller.forward(),
       onTapUp: (_) {
         _controller.reverse();
+
+        // ⬇️ ZID HADI — interstitial machi kol tap, ghi kol N (dakhl f
+        // InterstitialAdManager.showEveryNTimes f ads_service.dart)
+        InterstitialAdManager.instance.maybeShow();
+
         Navigator.push(
           context,
           PageRouteBuilder(

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:rihla_app/data/models/category.dart';
 import 'package:rihla_app/data/servives/task_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rihla_app/data/servives/ads_service.dart'; // ⬅️ ZID HADI (adapte l path l path dyal ads_service.dart 3andk)
 
 // ════════════════════════════════════════════════════════════
 //  TOKENS DE DESIGN — palette sobre, contrastée, sans pastel
@@ -244,6 +245,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ),
       ),
+      // ⬇️ ZID HADI — banner ad, sticky f l bottom, ma katdkhlch f scroll
+      bottomNavigationBar: const SafeArea(child: BannerAdWidget()),
     );
   }
 
