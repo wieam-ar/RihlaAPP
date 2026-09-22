@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rihla_app/core/widgets/navigation/navigation.dart';
 import 'package:rihla_app/features/auth/register/registerScreen.dart';
 import 'package:rihla_app/features/dashboard/HomeScreen.dart';
@@ -9,6 +10,11 @@ const primaryColor = Color(0xFF2F6F5E);
 const _bgColor = Color(0xFFF5F8F6);
 const _hintColor = Color(0xFF9DB5AF);
 const _labelColor = Color(0xFF1A3D35);
+
+// Keys used to persist the saved credentials.
+const _kSavedEmailKey = "saved_email";
+const _kSavedPasswordKey = "saved_password";
+const _kRememberMeKey = "remember_me";
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -23,74 +29,113 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
   bool isLoading = false;
   bool _obscurePassword = true;
+  bool _rememberMe = false;
 
-  Future<void> login() async {
-  if (!_formKey.currentState!.validate()) return;
+  @override
+  void initState() {
+    super.initState();
 
-  setState(() => isLoading = true);
-
-  try {
-    await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: emailController.text.trim(),
-      password: passwordController.text.trim(),
-    );
-
-    if (!mounted) return;
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const MainScreen(),
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
-  } on FirebaseAuthException catch (e) {
+
+    _loadSavedCredentials();
+  }
+
+  // Load any previously saved email/password into the form.
+  Future<void> _loadSavedCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    final remembered = prefs.getBool(_kRememberMeKey) ?? false;
+
+    if (!remembered) return;
+
+    final savedEmail = prefs.getString(_kSavedEmailKey) ?? "";
+    final savedPassword = prefs.getString(_kSavedPasswordKey) ?? "";
+
     if (!mounted) return;
+    setState(() {
+      _rememberMe = true;
+      emailController.text = savedEmail;
+      passwordController.text = savedPassword;
+    });
+  }
 
-    String message;
+  // Save or clear credentials depending on the checkbox state.
+  Future<void> _persistCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
 
-    switch (e.code) {
-      case 'user-not-found':
-        message = "No user found with this email.";
-        break;
-      case 'wrong-password':
-        message = "Incorrect password.";
-        break;
-      case 'invalid-email':
-        message = "Invalid email address.";
-        break;
-      default:
-        message = "Login failed. Please try again.";
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  } catch (_) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Something went wrong.")),
-    );
-  } finally {
-    if (mounted) {
-      setState(() => isLoading = false);
+    if (_rememberMe) {
+      await prefs.setString(_kSavedEmailKey, emailController.text.trim());
+      await prefs.setString(_kSavedPasswordKey, passwordController.text.trim());
+      await prefs.setBool(_kRememberMeKey, true);
+    } else {
+      await prefs.remove(_kSavedEmailKey);
+      await prefs.remove(_kSavedPasswordKey);
+      await prefs.setBool(_kRememberMeKey, false);
     }
   }
-}
-@override
-void initState() {
-  super.initState();
 
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.white, // top bar
-      statusBarIconBrightness: Brightness.dark, // icons black
-      
-      systemNavigationBarColor: Colors.white, // bottom bar
-      systemNavigationBarIconBrightness: Brightness.dark, // icons black
-    ),
-  );
-}
+  Future<void> login() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => isLoading = true);
+
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text.trim(),
+      );
+
+      await _persistCredentials();
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const MainScreen(),
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      String message;
+
+      switch (e.code) {
+        case 'user-not-found':
+          message = "No user found with this email.";
+          break;
+        case 'wrong-password':
+          message = "Incorrect password.";
+          break;
+        case 'invalid-email':
+          message = "Invalid email address.";
+          break;
+        default:
+          message = "Login failed. Please try again.";
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Something went wrong.")),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -179,40 +224,74 @@ void initState() {
                               color: _hintColor,
                             ),
                             onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword),
+                                    () => _obscurePassword = !_obscurePassword),
                           ),
                           validator: (v) =>
-                              v!.isEmpty ? "Enter password" : null,
+                          v!.isEmpty ? "Enter password" : null,
                         ),
 
-                        // Forgot password
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              foregroundColor: primaryColor,
-                              padding: const EdgeInsets.only(top: 4),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: () async {
-                              if (emailController.text.isNotEmpty) {
-                                await FirebaseAuth.instance
-                                    .sendPasswordResetEmail(
-                                  email: emailController.text.trim(),
-                                );
-                              }
-                            },
-                            child: const Text(
-                              "Forgot Password?",
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                        // Remember me + Forgot password row
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            GestureDetector(
+                              onTap: () => setState(
+                                      () => _rememberMe = !_rememberMe),
+                              behavior: HitTestBehavior.opaque,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: Checkbox(
+                                      value: _rememberMe,
+                                      activeColor: primaryColor,
+                                      materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                      onChanged: (v) => setState(
+                                              () => _rememberMe = v ?? false),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    "Remember me",
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: _labelColor,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: primaryColor,
+                                padding: EdgeInsets.zero,
+                                tapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: () async {
+                                if (emailController.text.isNotEmpty) {
+                                  await FirebaseAuth.instance
+                                      .sendPasswordResetEmail(
+                                    email: emailController.text.trim(),
+                                  );
+                                }
+                              },
+                              child: const Text(
+                                "Forgot Password?",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
 
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
 
                         SizedBox(
                           width: double.infinity,
@@ -229,21 +308,21 @@ void initState() {
                             onPressed: isLoading ? null : login,
                             child: isLoading
                                 ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2.5,
-                                    ),
-                                  )
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
                                 : const Text(
-                                    "Sign In",
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 0.2,
-                                    ),
-                                  ),
+                              "Sign In",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -324,7 +403,7 @@ void initState() {
         filled: true,
         fillColor: _bgColor,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
@@ -344,7 +423,7 @@ void initState() {
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide:
-              const BorderSide(color: Color(0xFFE57373), width: 1.5),
+          const BorderSide(color: Color(0xFFE57373), width: 1.5),
         ),
       ),
     );

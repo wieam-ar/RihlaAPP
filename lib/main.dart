@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:rihla_app/features/splash/splashScreen.dart';
+import 'package:rihla_app/data/servives/ads_service.dart'; // adapte le path si besoin
 import 'firebase_options.dart' hide Firebase;
 
 Future<void> main() async {
@@ -10,7 +11,11 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
- SystemChrome.setSystemUIOverlayStyle(
+
+  await AdsService.init();
+  InterstitialAdManager.instance.preload();
+
+  SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.white, // top bar
       statusBarIconBrightness: Brightness.dark, // icons black

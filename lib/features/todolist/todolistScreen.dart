@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rihla_app/data/models/category.dart';
 import 'package:rihla_app/features/todolist/month_screen.dart';
-import 'package:rihla_app/data/servives/ads_service.dart'; // ⬅️ ZID HADI (adapte l path l path dyal ads_service.dart 3andk)
+import 'package:rihla_app/data/servives/ads_service.dart'; // ⬅️ adapte l path dyal ads_service.dart 3andk
 
 
 class Todolistscreen extends StatelessWidget {
@@ -30,6 +30,8 @@ class Todolistscreen extends StatelessWidget {
           ),
         ),
       ),
+      // ⬇️ ZID HADI — banner ad, sticky f l bottom, ma katdkhlch f scroll
+      bottomNavigationBar: const SafeArea(child: BannerAdWidget()),
     );
   }
 
@@ -245,7 +247,7 @@ class _CategoryCardState extends State<_CategoryCard>
       onTapUp: (_) {
         _controller.reverse();
 
-        // ⬇️ ZID HADI — interstitial machi kol tap, ghi kol N (dakhl f
+        // interstitial machi kol tap, ghi kol N (dakhl f
         // InterstitialAdManager.showEveryNTimes f ads_service.dart)
         InterstitialAdManager.instance.maybeShow();
 
