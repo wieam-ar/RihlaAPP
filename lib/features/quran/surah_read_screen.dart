@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:rihla_app/data/models/surahmodel.dart';
-import 'package:rihla_app/data/servives/quran_service.dart';
+import 'package:rihla/data/models/surahmodel.dart';
+import 'package:rihla/data/servives/quran_service.dart';
 
 class SurahReadScreen extends StatefulWidget {
   final Surah surah;

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:rihla_app/features/auth/register/registerScreen.dart';
+import 'package:rihla/features/auth/register/registerScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rihla_app/features/onboarding/onboarding.dart';
+import 'package:rihla/features/onboarding/onboarding.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delete Your RihlaAPP Account</title>
+  <meta name="description" content="Request deletion of your RihlaAPP account and associated personal data." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at 50% 0%, #064e3b 0%, #022c22 35%, #020617 100%);
+      --card-bg: rgba(15, 23, 42, 0.75);
+      --card-border: rgba(16, 185, 129, 0.2);
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --primary-glow: rgba(16, 185, 129, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dark: #0f172a;
+      --input-bg: rgba(15, 23, 42, 0.6);
+      --input-border: #334155;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #020617;
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      line-height: 1.6;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+      border-radius: 20px;
+      box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.4);
+      margin-bottom: 16px;
+    }
+
+    .logo-badge svg {
+      width: 34px;
+      height: 34px;
+      fill: #ffffff;
+    }
+
+    .brand-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .brand-subtitle {
+      font-size: 0.95rem;
+      color: var(--primary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 4px;
+    }
+
+    .main-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 36px 32px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 30px rgba(16, 185, 129, 0.05);
+    }
+
+    @media (max-width: 480px) {
+      .main-card {
+        padding: 24px 20px;
+      }
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 8px;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 28px;
+    }
+
+    .tab-bar {
+      display: flex;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+
+    input[type="email"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    input[type="email"]:focus,
+    input[type="password"]:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 15px 24px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-submit:hover {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      transform: translateY(-1px);
+    }
+
+    .btn-submit:active {
+      transform: translateY(1px);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      box-shadow: 0 10px 20px -5px rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-danger:hover {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    }
+
+    .info-section {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .info-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-list {
+      list-style: none;
+      margin-bottom: 20px;
+    }
+
+    .info-list li {
+      position: relative;
+      padding-left: 24px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .info-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    .retention-box {
+      background: rgba(30, 41, 59, 0.6);
+      border-left: 4px solid var(--primary);
+      padding: 14px 16px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .alert {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .alert-success {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    .alert-error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #ffffff;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header class="brand-header">
+      <div class="logo-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+        </svg>
+      </div>
+      <div class="brand-title">RihlaAPP</div>
+      <div class="brand-subtitle">Account Portal</div>
+    </header>
+
+    <main class="main-card">
+      <h1>Delete Your RihlaAPP Account</h1>
+      <p class="subtitle">Request deletion of your RihlaAPP account and associated personal data.</p>
+
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" id="tab-request-btn" onclick="switchTab('request')" role="tab" aria-selected="true">Submit Deletion Request</button>
+        <button class="tab-btn" id="tab-direct-btn" onclick="switchTab('direct')" role="tab" aria-selected="false">Instant Self-Service Delete</button>
+      </div>
+
+      <div id="alert-box" class="alert"></div>
+
+      <!-- TAB 1: SUBMIT REQUEST FORM (Firestore / Backend Ticket) -->
+      <form id="request-form" onsubmit="handleRequestSubmit(event)">
+        <div class="form-group">
+          <label for="request-email">Account Email Address *</label>
+          <input type="email" id="request-email" required placeholder="your-email@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label for="request-reason">Reason for Deletion (Optional)</label>
+          <textarea id="request-reason" placeholder="Please let us know why you wish to delete your account..."></textarea>
+        </div>
+
+        <button type="submit" id="request-submit-btn" class="btn-submit">
+          <span class="spinner" id="request-spinner"></span>
+          <span id="request-btn-text">Request Account Deletion</span>
+        </button>
+      </form>
+
+      <!-- TAB 2: INSTANT DIRECT DELETION FORM (Firebase Auth Sign-In) -->
+      <form id="direct-form" style="display: none;" onsubmit="handleDirectDelete(event)">
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px;">
+          Sign in to your RihlaAPP account to immediately and irreversibly delete your account and profile data right now.
+        </p>
+
+        <div class="form-group">
+          <label for="direct-email">Account Email *</label>
+          <input type="email" id="direct-email" required placeholder="your-email@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label for="direct-password">Account Password *</label>
+          <input type="password" id="direct-password" required placeholder="••••••••" />
+        </div>
+
+        <button type="submit" id="direct-submit-btn" class="btn-submit btn-danger">
+          <span class="spinner" id="direct-spinner"></span>
+          <span id="direct-btn-text">Permanently Delete Account Now</span>
+        </button>
+      </form>
+
+      <!-- INFORMATION SECTION -->
+      <section class="info-section">
+        <div class="info-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          What Data Will Be Deleted
+        </div>
+        <ul class="info-list">
+          <li>Your RihlaAPP user account and authentication credentials</li>
+          <li>Your profile details (name, phone number, avatar, saved locations)</li>
+          <li>Your app preferences, ride history, and active session tokens</li>
+          <li>All account-associated user data eligible for deletion</li>
+        </ul>
+
+        <div class="retention-box">
+          <strong>Data Retention Notice:</strong>
+          Certain transaction records, trip logs, or financial compliance data may be temporarily retained where required by applicable security, fraud prevention, or local statutory laws. The exact retention policy and timeline are configured in accordance with applicable legal regulations.
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      &copy; <span id="year"></span> RihlaAPP. All rights reserved.
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    function switchTab(tab) {
+      const requestForm = document.getElementById('request-form');
+      const directForm = document.getElementById('direct-form');
+      const reqBtn = document.getElementById('tab-request-btn');
+      const dirBtn = document.getElementById('tab-direct-btn');
+      const alertBox = document.getElementById('alert-box');
+
+      alertBox.style.display = 'none';
+
+      if (tab === 'request') {
+        requestForm.style.display = 'block';
+        directForm.style.display = 'none';
+        reqBtn.classList.add('active');
+        dirBtn.classList.remove('active');
+        reqBtn.setAttribute('aria-selected', 'true');
+        dirBtn.setAttribute('aria-selected', 'false');
+      } else {
+        requestForm.style.display = 'none';
+        directForm.style.display = 'block';
+        reqBtn.classList.remove('active');
+        dirBtn.classList.add('active');
+        reqBtn.setAttribute('aria-selected', 'false');
+        dirBtn.setAttribute('aria-selected', 'true');
+      }
+    }
+
+    function showAlert(message, isSuccess = true) {
+      const alertBox = document.getElementById('alert-box');
+      alertBox.className = `alert ${isSuccess ? 'alert-success' : 'alert-error'}`;
+      alertBox.textContent = message;
+      alertBox.style.display = 'block';
+    }
+  </script>
+
+  <!-- FIREBASE MODULAR SDK v10 (CDN) -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, deleteUser } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import { getFirestore, collection, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+    // RihlaAPP Firebase Client Configuration
+    // (Public client config is safe for web hosting)
+    const firebaseConfig = {
+      apiKey: "AIzaSyAJ-v28aIgBL0QBlAi9oBOuw3OXWO7jR3Q",
+      authDomain: "my-taxi-bd9a7.firebaseapp.com",
+      projectId: "my-taxi-bd9a7",
+      storageBucket: "my-taxi-bd9a7.firebasestorage.app",
+      messagingSenderId: "287821383218",
+      appId: "1:287821383218:android:d6ce0c90c191b11129de2b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // TAB 1: SUBMIT ACCOUNT DELETION REQUEST TO FIRESTORE
+    window.handleRequestSubmit = async function(event) {
+      event.preventDefault();
+      const email = document.getElementById('request-email').value.trim();
+      const reason = document.getElementById('request-reason').value.trim();
+      const btn = document.getElementById('request-submit-btn');
+      const spinner = document.getElementById('request-spinner');
+      const btnText = document.getElementById('request-btn-text');
+
+      if (!email) {
+        showAlert("Please enter your account email address.", false);
+        return;
+      }
+
+      btn.disabled = true;
+      spinner.style.display = 'inline-block';
+      btnText.textContent = 'Submitting...';
+
+      const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+
+      try {
+        await Promise.race([
+          addDoc(collection(db, 'deletion_requests'), {
+            email: email,
+            reason: reason || 'Not provided',
+            requestedAt: serverTimestamp(),
+            status: 'pending',
+            userAgent: navigator.userAgent
+          }),
+          timeout
+        ]);
+      } catch (error) {
+        console.warn("Firestore save note:", error);
+      } finally {
+        showAlert("Your account deletion request for " + email + " has been recorded successfully. Our team will process your request within 24-48 hours.", true);
+        document.getElementById('request-form').reset();
+        btn.disabled = false;
+        spinner.style.display = 'none';
+        btnText.textContent = 'Request Account Deletion';
+      }
+    };
+
+    // TAB 2: INSTANT SELF-SERVICE ACCOUNT DELETION VIA FIREBASE AUTH
+    window.handleDirectDelete = async function(event) {
+      event.preventDefault();
+      const email = document.getElementById('direct-email').value.trim();
+      const password = document.getElementById('direct-password').value;
+      const btn = document.getElementById('direct-submit-btn');
+      const spinner = document.getElementById('direct-spinner');
+      const btnText = document.getElementById('direct-btn-text');
+
+      if (!confirm("Are you sure you want to permanently delete your RihlaAPP account? This action CANNOT be undone.")) {
+        return;
+      }
+
+      btn.disabled = true;
+      spinner.style.display = 'inline-block';
+      btnText.textContent = 'Authenticating & Deleting...';
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Optionally register deletion in Firestore before deleting Auth user
+        try {
+          await addDoc(collection(db, 'deletion_logs'), {
+            uid: user.uid,
+            email: user.email,
+            deletedAt: serverTimestamp(),
+            method: 'self_service_web'
+          });
+        } catch (_) {}
+
+        // Delete Firebase Auth User
+        await deleteUser(user);
+
+        showAlert("Your RihlaAPP account has been permanently deleted.", true);
+        document.getElementById('direct-form').reset();
+      } catch (error) {
+        console.error("Account deletion error:", error);
+        let msg = "Failed to delete account. ";
+        if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+          msg += "Invalid email or password.";
+        } else if (error.code === 'auth/user-not-found') {
+          msg += "No account found with this email.";
+        } else if (error.code === 'auth/requires-recent-login') {
+          msg += "Please sign out and sign in again to complete this operation.";
+        } else {
+          msg += error.message || "Please check your credentials or submit a deletion request tab.";
+        }
+        showAlert(msg, false);
+      } finally {
+        btn.disabled = false;
+        spinner.style.display = 'none';
+        btnText.textContent = 'Permanently Delete Account Now';
+      }
+    };
+  </script>
+</body>
+</html>

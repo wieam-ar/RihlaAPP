@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rihla_app/core/widgets/navigation/navigation.dart';
-import 'package:rihla_app/features/auth/register/registerScreen.dart';
-import 'package:rihla_app/features/dashboard/HomeScreen.dart';
+import 'package:rihla/core/widgets/navigation/navigation.dart';
+import 'package:rihla/features/auth/register/registerScreen.dart';
+import 'package:rihla/features/dashboard/HomeScreen.dart';
+
+import '../../../core/widgets/navigation/navigation.dart';
 
 const primaryColor = Color(0xFF2F6F5E);
 const _bgColor = Color(0xFFF5F8F6);

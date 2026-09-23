@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:rihla_app/data/models/category.dart';
-import 'package:rihla_app/features/todolist/month_screen.dart';
-import 'package:rihla_app/data/servives/ads_service.dart'; // ⬅️ adapte l path dyal ads_service.dart 3andk
 
+import '../../data/models/category.dart';
+import '../../data/servives/ads_service.dart';
+import 'month_screen.dart';
 
 class Todolistscreen extends StatelessWidget {
   const Todolistscreen({super.key});

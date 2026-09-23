@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:rihla_app/data/models/category.dart';
-import 'package:rihla_app/data/servives/task_storage.dart';
-import 'package:rihla_app/features/todolist/daysScreen.dart';
+import 'package:rihla/data/models/category.dart';
+import 'package:rihla/data/servives/task_storage.dart';
+import 'package:rihla/features/todolist/daysScreen.dart';
 
 class MonthScreen extends StatefulWidget {
   final Category category;

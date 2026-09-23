@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:rihla_app/data/models/category.dart';
-import 'package:rihla_app/data/servives/task_storage.dart';
+import 'package:rihla/data/models/category.dart';
+import 'package:rihla/data/servives/task_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rihla_app/data/servives/ads_service.dart'; // ⬅️ ZID HADI (adapte l path l path dyal ads_service.dart 3andk)
+import 'package:rihla/data/servives/ads_service.dart'; // ⬅️ ZID HADI (adapte l path l path dyal ads_service.dart 3andk)
 
 // ════════════════════════════════════════════════════════════
 //  TOKENS DE DESIGN — palette sobre, contrastée, sans pastel

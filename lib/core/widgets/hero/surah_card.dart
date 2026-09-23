@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:rihla_app/data/models/surahmodel.dart';
+import 'package:rihla/data/models/surahmodel.dart';
 
 class SurahCard extends StatefulWidget {
   final Surah surah;

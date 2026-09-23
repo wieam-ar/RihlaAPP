@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
-import 'package:rihla_app/features/auth/login/loginScreen.dart';
+import 'package:rihla/features/auth/login/loginScreen.dart';
 
 const primaryColor = Color(0xFF2F6F5E);
 const _bgColor = Color(0xFFF5F8F6);

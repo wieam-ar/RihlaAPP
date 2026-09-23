@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:rihla_app/data/models/category.dart';
-import 'package:rihla_app/data/models/task.dart';
-import 'package:rihla_app/data/servives/task_storage.dart';
+import 'package:rihla/data/models/category.dart';
+import 'package:rihla/data/models/task.dart';
+import 'package:rihla/data/servives/task_storage.dart';
 
 
 class DayScreen extends StatefulWidget {

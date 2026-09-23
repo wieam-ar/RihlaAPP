@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:rihla_app/data/models/surahmodel.dart';
+import 'package:rihla/data/models/surahmodel.dart';
 
 class QuranService {
   static const String _baseUrl = 'https://api.alquran.cloud/v1';

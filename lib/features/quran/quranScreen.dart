@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:rihla_app/core/widgets/hero/hero_banner.dart';
-import 'package:rihla_app/core/widgets/hero/surah_card.dart';
-import 'package:rihla_app/data/models/surahmodel.dart';
-import 'package:rihla_app/data/servives/quran_service.dart';
-import 'package:rihla_app/features/quran/surah_read_screen.dart';
-import 'package:rihla_app/features/quran/juz_read_screen.dart';
+import 'package:rihla/core/widgets/hero/hero_banner.dart';
+import 'package:rihla/core/widgets/hero/surah_card.dart';
+import 'package:rihla/data/models/surahmodel.dart';
+import 'package:rihla/data/servives/quran_service.dart';
+import 'package:rihla/features/quran/surah_read_screen.dart';
+import 'package:rihla/features/quran/juz_read_screen.dart';
 import 'dart:math' as math;
 
 // ─────────────────────────────────────────

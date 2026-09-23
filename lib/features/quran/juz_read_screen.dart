@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:rihla_app/data/servives/quran_service.dart';
+import 'package:rihla/data/servives/quran_service.dart';
 
 class JuzReadScreen extends StatefulWidget {
   final int juzNumber;

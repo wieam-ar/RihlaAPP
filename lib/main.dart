@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
-import 'package:rihla_app/features/splash/splashScreen.dart';
-import 'package:rihla_app/data/servives/ads_service.dart'; // adapte le path si besoin
+import 'data/servives/ads_service.dart';
+import 'features/splash/splashScreen.dart';
 import 'firebase_options.dart' hide Firebase;
 
 Future<void> main() async {

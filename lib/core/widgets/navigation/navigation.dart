@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:rihla_app/features/alarme/alarmeScreen.dart';
-import 'package:rihla_app/features/dashboard/HomeScreen.dart';
-import 'package:rihla_app/features/profile/profileScreen.dart';
-import 'package:rihla_app/features/quran/quranScreen.dart';
-import 'package:rihla_app/features/todolist/todolistScreen.dart';
+import 'package:rihla/features/alarme/alarmeScreen.dart';
+import 'package:rihla/features/dashboard/HomeScreen.dart';
+import 'package:rihla/features/profile/profileScreen.dart';
+import 'package:rihla/features/quran/quranScreen.dart';
+import 'package:rihla/features/todolist/todolistScreen.dart';
 
 const primaryColor = Color(0xFF2F6F5E);
 const _bgColor = Color.fromARGB(255, 255, 255, 255);
