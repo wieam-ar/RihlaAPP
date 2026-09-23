@@ -29,6 +29,13 @@
             {
               "client_id": "287821383218-k7914iqibto0udfh54affnsohe6snpuj.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "287821383218-jvmdgge4tdihuvcputvaqqfboiobm83g.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.rihlaApp"
+              }
             }
           ]
         }
@@ -58,6 +65,13 @@
             {
               "client_id": "287821383218-k7914iqibto0udfh54affnsohe6snpuj.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "287821383218-jvmdgge4tdihuvcputvaqqfboiobm83g.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.rihlaApp"
+              }
             }
           ]
         }

@@ -1,4 +1,4 @@
-package com.example.rihla_app
+package com.rihlaapp.rihlaapp
 
 import io.flutter.embedding.android.FlutterActivity
 

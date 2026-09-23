@@ -31,15 +31,15 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   @override
   void initState() {
-     SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.white, // top bar
-      statusBarIconBrightness: Brightness.dark, // icons black
-      
-      systemNavigationBarColor: Colors.white, // bottom bar
-      systemNavigationBarIconBrightness: Brightness.dark, // icons black
-    ),
-  );
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.white, // top bar
+        statusBarIconBrightness: Brightness.dark, // icons black
+
+        systemNavigationBarColor: Colors.white, // bottom bar
+        systemNavigationBarIconBrightness: Brightness.dark, // icons black
+      ),
+    );
 
     super.initState();
     _animController = AnimationController(
@@ -55,7 +55,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
 
- 
+
 
   @override
   void dispose() {
@@ -74,15 +74,27 @@ class _RegisterScreenState extends State<RegisterScreen>
         email: emailController.text.trim(),
         password: passwordController.text.trim(),
       );
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Registration Successful")),
       );
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message ?? "Error")),
       );
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
-    setState(() => isLoading = false);
   }
 
   @override
@@ -159,7 +171,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               hint: "Your full name",
                               icon: Icons.person_outline_rounded,
                               validator: (v) =>
-                                  v!.isEmpty ? "Enter your name" : null,
+                              v!.isEmpty ? "Enter your name" : null,
                             ),
                             const SizedBox(height: 18),
                             _buildLabel("Email"),
@@ -170,7 +182,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               icon: Icons.email_outlined,
                               keyboardType: TextInputType.emailAddress,
                               validator: (v) =>
-                                  v!.isEmpty ? "Enter email" : null,
+                              v!.isEmpty ? "Enter email" : null,
                             ),
                             const SizedBox(height: 18),
                             _buildLabel("Password"),
@@ -189,10 +201,10 @@ class _RegisterScreenState extends State<RegisterScreen>
                                   color: _hintColor,
                                 ),
                                 onPressed: () => setState(
-                                    () => _obscurePassword = !_obscurePassword),
+                                        () => _obscurePassword = !_obscurePassword),
                               ),
                               validator: (v) =>
-                                  v!.length < 6 ? "Min 6 characters" : null,
+                              v!.length < 6 ? "Min 6 characters" : null,
                             ),
                             const SizedBox(height: 28),
 
@@ -212,21 +224,21 @@ class _RegisterScreenState extends State<RegisterScreen>
                                 onPressed: isLoading ? null : register,
                                 child: isLoading
                                     ? const SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.white,
-                                          strokeWidth: 2.5,
-                                        ),
-                                      )
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
                                     : const Text(
-                                        "Create Account",
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                          letterSpacing: 0.2,
-                                        ),
-                                      ),
+                                  "Create Account",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -313,7 +325,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         filled: true,
         fillColor: _bgColor,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
