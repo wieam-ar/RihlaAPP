@@ -1,13 +1,25 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:rihla/features/auth/login/loginScreen.dart';
 
-const primaryColor = Color(0xFF2F6F5E);
-const _bgColor = Color(0xFFF5F8F6);
-const _cardColor = Colors.white;
-const _hintColor = Color(0xFF9DB5AF);
-const _labelColor = Color(0xFF1A3D35);
+// ─────────────────────────────────────────────
+// Design tokens — mirrors loginScreen.dart / the onboarding flow:
+// full-bleed photo, frosted glass card, emerald accent.
+// ─────────────────────────────────────────────
+abstract final class _T {
+  static const emerald = Color(0xFF2E6F57);
+  static const emeraldLight = Color(0xFF7FD4AE);
+  static const ivory = Color(0xFFF6F5F1);
+  static const danger = Color(0xFFE8998C);
+
+  static const curve = Curves.easeOutCubic;
+}
+
+// Different onboarding frame than the login screen ("Make it yours"),
+// so paging login → register feels like moving through the same set.
+const _kAuthBackground = "assets/images/onb3.png";
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -17,52 +29,47 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final nameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+
   bool isLoading = false;
   bool _obscurePassword = true;
 
-  late final AnimationController _animController;
-  late final Animation<double> _fadeAnim;
-  late final Animation<Offset> _slideAnim;
+  late final AnimationController _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  late final Animation<double> _fadeAnim =
+  CurvedAnimation(parent: _entrance, curve: _T.curve);
+  late final Animation<Offset> _slideAnim = Tween<Offset>(
+    begin: const Offset(0, 0.05),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _entrance, curve: _T.curve));
 
   @override
   void initState() {
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.white, // top bar
-        statusBarIconBrightness: Brightness.dark, // icons black
-
-        systemNavigationBarColor: Colors.white, // bottom bar
-        systemNavigationBarIconBrightness: Brightness.dark, // icons black
-      ),
-    );
-
     super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.06),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
-    _animController.forward();
+    for (final node in [_nameFocus, _emailFocus, _passwordFocus]) {
+      node.addListener(() => setState(() {}));
+    }
+    _entrance.forward();
   }
-
-
-
 
   @override
   void dispose() {
-    _animController.dispose();
+    _entrance.dispose();
     nameController.dispose();
     emailController.dispose();
     passwordController.dispose();
+    _nameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -91,260 +98,450 @@ class _RegisterScreenState extends State<RegisterScreen>
         SnackBar(content: Text(e.message ?? "Error")),
       );
     } finally {
-      if (mounted) {
-        setState(() => isLoading = false);
-      }
+      if (mounted) setState(() => isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bgColor,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Logo + header
-                    Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: primaryColor.withOpacity(0.08),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Image.asset(
-                        "assets/images/ic_launcher.png",
-                        width: 64,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      "Create Account",
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        color: _labelColor,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      "Sign up to get started",
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _hintColor,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-
-                    // Card
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: _cardColor,
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: primaryColor.withOpacity(0.07),
-                            blurRadius: 30,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildLabel("Full Name"),
-                            const SizedBox(height: 8),
-                            _buildField(
-                              controller: nameController,
-                              hint: "Your full name",
-                              icon: Icons.person_outline_rounded,
-                              validator: (v) =>
-                              v!.isEmpty ? "Enter your name" : null,
-                            ),
-                            const SizedBox(height: 18),
-                            _buildLabel("Email"),
-                            const SizedBox(height: 8),
-                            _buildField(
-                              controller: emailController,
-                              hint: "you@example.com",
-                              icon: Icons.email_outlined,
-                              keyboardType: TextInputType.emailAddress,
-                              validator: (v) =>
-                              v!.isEmpty ? "Enter email" : null,
-                            ),
-                            const SizedBox(height: 18),
-                            _buildLabel("Password"),
-                            const SizedBox(height: 8),
-                            _buildField(
-                              controller: passwordController,
-                              hint: "Min. 6 characters",
-                              icon: Icons.lock_outline_rounded,
-                              obscureText: _obscurePassword,
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                  size: 20,
-                                  color: _hintColor,
-                                ),
-                                onPressed: () => setState(
-                                        () => _obscurePassword = !_obscurePassword),
-                              ),
-                              validator: (v) =>
-                              v!.length < 6 ? "Min 6 characters" : null,
-                            ),
-                            const SizedBox(height: 28),
-
-                            // Register button
-                            SizedBox(
-                              width: double.infinity,
-                              height: 52,
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryColor,
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                ),
-                                onPressed: isLoading ? null : register,
-                                child: isLoading
-                                    ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                                    : const Text(
-                                  "Create Account",
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.2,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Sign in link
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const LoginScreen()),
-                        );
-                      },
-                      child: RichText(
-                        text: TextSpan(
-                          text: "Already have an account? ",
-                          style: TextStyle(
-                            color: _hintColor,
-                            fontSize: 14,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: "Sign In",
-                              style: TextStyle(
-                                color: primaryColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        backgroundColor: _T.ivory,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // ── Full-bleed background photo, same recipe as onboarding.
+            Image.asset(
+              _kAuthBackground,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF13312A), _T.emerald],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
 
-  Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: _labelColor,
-        letterSpacing: 0.1,
+            const _BottomGradient(),
+            const _TopScrim(),
+
+            // ── Back to login — top left, glass pill (this screen has
+            // no "skip", so the affordance sits where onboarding's did).
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: GestureDetector(
+                    onTap: () => Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                  child: FadeTransition(
+                    opacity: _fadeAnim,
+                    child: SlideTransition(
+                      position: _slideAnim,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 64,
+                            height: 64,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withOpacity(0.14),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.28),
+                                width: 1,
+                              ),
+                            ),
+                            child: Image.asset(
+                              "assets/images/ic_launcher.png",
+                              width: 32,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.travel_explore_rounded,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+
+                          const Text(
+                            "Create account",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 27,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              letterSpacing: -0.6,
+                              height: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            "Sign up to start planning your trips",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.white70,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(28),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.fromLTRB(
+                                    22, 26, 22, 22),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.14),
+                                  borderRadius: BorderRadius.circular(28),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.25),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Form(
+                                  key: _formKey,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                    children: [
+                                      _buildField(
+                                        controller: nameController,
+                                        focusNode: _nameFocus,
+                                        label: "Full name",
+                                        icon: Icons.person_outline_rounded,
+                                        validator: (v) => v!.isEmpty
+                                            ? "Enter your name"
+                                            : null,
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _buildField(
+                                        controller: emailController,
+                                        focusNode: _emailFocus,
+                                        label: "Email",
+                                        icon: Icons.mail_outline_rounded,
+                                        keyboardType:
+                                        TextInputType.emailAddress,
+                                        validator: (v) =>
+                                        v!.isEmpty ? "Enter email" : null,
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _buildField(
+                                        controller: passwordController,
+                                        focusNode: _passwordFocus,
+                                        label: "Password",
+                                        icon: Icons.lock_outline_rounded,
+                                        obscureText: _obscurePassword,
+                                        suffixIcon: GestureDetector(
+                                          onTap: () => setState(() =>
+                                          _obscurePassword =
+                                          !_obscurePassword),
+                                          child: Icon(
+                                            _obscurePassword
+                                                ? Icons.visibility_off_outlined
+                                                : Icons.visibility_outlined,
+                                            size: 19,
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                        validator: (v) => v!.length < 6
+                                            ? "Min 6 characters"
+                                            : null,
+                                      ),
+                                      const SizedBox(height: 22),
+
+                                      _GlassPrimaryButton(
+                                        label: "Create account",
+                                        isLoading: isLoading,
+                                        onPressed: register,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 24),
+
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const LoginScreen()),
+                              );
+                            },
+                            child: RichText(
+                              text: const TextSpan(
+                                text: "Already have an account? ",
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: "Sign In",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildField({
     required TextEditingController controller,
-    required String hint,
+    required FocusNode focusNode,
+    required String label,
     required IconData icon,
     bool obscureText = false,
     Widget? suffixIcon,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) {
-    return TextFormField(
-      controller: controller,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      validator: validator,
-      style: const TextStyle(
-        fontSize: 15,
-        color: _labelColor,
-        fontWeight: FontWeight.w500,
+    final bool isFocused = focusNode.hasFocus;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: _T.curve,
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color:
+          isFocused ? _T.emeraldLight : Colors.white.withOpacity(0.22),
+          width: 1.4,
+        ),
       ),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: _hintColor, fontSize: 14),
-        prefixIcon: Icon(icon, color: _hintColor, size: 20),
-        suffixIcon: suffixIcon,
-        filled: true,
-        fillColor: _bgColor,
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+      child: TextFormField(
+        controller: controller,
+        focusNode: focusNode,
+        obscureText: obscureText,
+        keyboardType: keyboardType,
+        validator: validator,
+        cursorColor: _T.emeraldLight,
+        style: const TextStyle(
+          fontSize: 15,
+          color: Colors.white,
+          fontWeight: FontWeight.w500,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade200, width: 1),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(
+            fontSize: 14,
+            color: isFocused ? _T.emeraldLight : Colors.white70,
+            fontWeight: FontWeight.w500,
+          ),
+          floatingLabelBehavior: FloatingLabelBehavior.auto,
+          prefixIcon: Icon(
+            icon,
+            size: 19,
+            color: isFocused ? _T.emeraldLight : Colors.white70,
+          ),
+          suffixIcon: suffixIcon,
+          suffixIconConstraints:
+          const BoxConstraints(minWidth: 32, minHeight: 32),
+          isDense: true,
+          contentPadding:
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          errorBorder: InputBorder.none,
+          focusedErrorBorder: InputBorder.none,
+          errorStyle: const TextStyle(
+            color: _T.danger,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: primaryColor, width: 1.5),
+      ),
+    );
+  }
+}
+
+// ── Shared scrim widgets — identical to onboardingScreen.dart and
+// loginScreen.dart, so all three screens read as one continuous flow.
+class _BottomGradient extends StatelessWidget {
+  const _BottomGradient();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0.0, 0.45, 0.85, 1.0],
+            colors: [
+              Colors.transparent,
+              Colors.black.withOpacity(0.05),
+              Colors.black.withOpacity(0.55),
+              Colors.black.withOpacity(0.72),
+            ],
+          ),
         ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE57373), width: 1),
+      ),
+    );
+  }
+}
+
+class _TopScrim extends StatelessWidget {
+  const _TopScrim();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Container(
+          height: MediaQuery.of(context).padding.top + 56,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withOpacity(0.28),
+                Colors.transparent,
+              ],
+            ),
+          ),
         ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE57373), width: 1.5),
+      ),
+    );
+  }
+}
+
+// ── Primary CTA — same emerald pill + tap-scale + spinner-crossfade
+// recipe used on login and onboarding.
+class _GlassPrimaryButton extends StatefulWidget {
+  final String label;
+  final bool isLoading;
+  final VoidCallback onPressed;
+
+  const _GlassPrimaryButton({
+    required this.label,
+    required this.isLoading,
+    required this.onPressed,
+  });
+
+  @override
+  State<_GlassPrimaryButton> createState() => _GlassPrimaryButtonState();
+}
+
+class _GlassPrimaryButtonState extends State<_GlassPrimaryButton> {
+  double _scale = 1;
+
+  void _setScale(double value) {
+    if (widget.isLoading) return;
+    setState(() => _scale = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => _setScale(0.97),
+      onTapUp: (_) => _setScale(1),
+      onTapCancel: () => _setScale(1),
+      onTap: widget.isLoading ? null : widget.onPressed,
+      child: AnimatedScale(
+        scale: _scale,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: Material(
+            color: _T.emerald,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: widget.isLoading ? null : widget.onPressed,
+              splashColor: Colors.white24,
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: widget.isLoading
+                      ? const SizedBox(
+                    key: ValueKey("loading"),
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2.2,
+                    ),
+                  )
+                      : Text(
+                    widget.label,
+                    key: const ValueKey("label"),
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
