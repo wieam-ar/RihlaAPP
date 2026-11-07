@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:rihla/features/auth/register/registerScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rihla/features/onboarding/onboarding.dart';
@@ -322,9 +323,22 @@ class _LogoGroup extends StatelessWidget {
           opacity: wordmarkIn.clamp(0.0, 1.0),
           child: Transform.translate(
             offset: Offset(0, (1 - wordmarkIn.clamp(0.0, 1.0)) * 8),
-            child: Image.asset(
-              'assets/images/rihla_wordmark.png',
-              width: wordmarkWidth,
+            child: Column(
+              children: [
+                Image.asset(
+                  'assets/images/rihla_wordmark.png',
+                  width: wordmarkWidth,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'رِحْلَة — رفيقك الروحي واليومي',
+                  style: GoogleFonts.amiri(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: _T.emerald,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

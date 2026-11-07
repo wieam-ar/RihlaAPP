@@ -1,42 +1,26 @@
-import 'dart:convert';
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import 'package:rihla/data/models/category.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rihla/data/servives/ads_service.dart';
-
-// ════════════════════════════════════════════════════════════
-//  DESIGN TOKENS — glass dashboard, same language as onboarding
-// ════════════════════════════════════════════════════════════
-abstract final class _T {
-  static const bg = Colors.white;
-  static const ink = Color(0xFF1B211D);
-  static const line = Color(0xFFE7E4DC);
-  static const slate = Color(0xFF3E4E63);
-  static const emerald = Color(0xFF2E6F57);
-  static const emeraldDeep = Color(0xFF163A2D);
-  static const emeraldGlow = Color(0xFF6FA98D);
-  static const gold = Color(0xFFD8C89B);
-  static const goldDeep = Color(0xFFC9A961);
-  static const sky = Color(0xFF8FB4D9);
-  static const rose = Color(0xFFC4705F);
-
-  static const textHi = Color(0xFF1B211D);
-  static const textMid = Color(0xFF6C7268);
-  static const textLow = Color(0xFF9CA097);
-
-  static const curve = Curves.easeOutCubic;
-}
-
-abstract final class _S {
-  static const xs = 4.0;
-  static const sm = 8.0;
-  static const md = 16.0;
-  static const lg = 24.0;
-  static const xl = 32.0;
-}
+import 'package:rihla/data/models/surahmodel.dart';
+import 'package:rihla/data/servives/quran_service.dart';
+import 'package:rihla/features/islamic/models/dhikr_model.dart';
+import 'package:rihla/features/islamic/screens/adhkar_detail_screen.dart';
+import 'package:rihla/features/islamic/screens/adhkar_screen.dart';
+import 'package:rihla/features/islamic/screens/hijri_calendar_screen.dart';
+import 'package:rihla/features/islamic/screens/islamic_favorites_screen.dart';
+import 'package:rihla/features/islamic/screens/names_of_allah_screen.dart';
+import 'package:rihla/features/islamic/screens/quran_audio_player_screen.dart';
+import 'package:rihla/features/islamic/screens/tasbih_screen.dart';
+import 'package:rihla/features/islamic/services/adhkar_data_service.dart';
+import 'package:rihla/features/islamic/services/hijri_date_service.dart';
+import 'package:rihla/features/islamic/services/quran_audio_service.dart';
+import 'package:rihla/features/islamic/services/quran_bookmarks_service.dart';
+import 'package:rihla/features/islamic/services/tasbih_storage_service.dart';
+import 'package:rihla/features/islamic/widgets/adhkar_card_widget.dart';
+import 'package:rihla/features/islamic/widgets/mini_audio_player_bar.dart';
+import 'package:rihla/features/quran/surah_read_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final List<Category> categories;
@@ -46,587 +30,247 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with TickerProviderStateMixin, WidgetsBindingObserver {
-  Map<String, int> _doneCounts = {};
-  Map<String, int> _totalCounts = {};
-  Map<int, int> _monthlyDone = {};
-
-  int _totalTasks = 0;
-  int _totalDone = 0;
-  int _streakDays = 0;
-  List<_DayBar> _weekBars = [];
-
-  bool _loading = true; // only true for the very first load
-  bool _hasLoadedOnce = false;
-  String? _error;
-
-  late final AnimationController _entrance = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-
-  String get _uid => FirebaseAuth.instance.currentUser?.uid ?? 'guest';
-  String get _userPrefix => 'rihla_tasks_${_uid}_';
+class _HomeScreenState extends State<HomeScreen> {
+  int _todayTasbihCount = 0;
+  Map<String, dynamic> _lastReadData = {};
+  List<DhikrItem> _featuredAdhkar = [];
+  bool _loading = true;
 
   String? get _firstName {
-    final n = FirebaseAuth.instance.currentUser?.displayName?.trim();
-    if (n == null || n.isEmpty) return null;
-    return n.split(' ').first;
+    final name = FirebaseAuth.instance.currentUser?.displayName?.trim();
+    if (name == null || name.isEmpty) return null;
+    return name.split(' ').first;
   }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _loadAll();
+    _loadAllData();
   }
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _entrance.dispose();
-    super.dispose();
-  }
+  Future<void> _loadAllData() async {
+    final tasbihCount = await TasbihStorageService.getTodayCount();
+    final lastRead = await QuranBookmarksService.getLastReadPosition();
+    final morningAdhkar = AdhkarDataService.getAdhkarByCategory('morning');
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _loadAll();
-  }
-
-  static int _dateKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
-
-  Future<void> _loadAll() async {
-    if (!mounted) return;
-    // Spinner only on the first load — refreshes update silently so
-    // pull-to-refresh keeps working and nothing flashes.
-    if (!_hasLoadedOnce) {
+    if (mounted) {
       setState(() {
-        _loading = true;
-        _error = null;
-      });
-    }
-    try {
-      final now = DateTime.now();
-      final prefs = await SharedPreferences.getInstance();
-      final knownIds = widget.categories.map((c) => c.id).toSet();
-
-      final Map<String, int> doneToday = {};
-      final Map<String, int> totalToday = {};
-      final Map<int, int> monthly = {};
-      final Map<int, int> donePerDate = {};
-      final Map<int, int> totalPerDate = {};
-      int globalTotal = 0, globalDone = 0;
-
-      final prefix = _userPrefix;
-      for (final key in prefs.getKeys()) {
-        if (!key.startsWith(prefix)) continue;
-
-        // key = prefix + categoryId + _year_month_day
-        final parts = key.substring(prefix.length).split('_');
-        if (parts.length < 4) continue;
-        final day = int.tryParse(parts[parts.length - 1]);
-        final month = int.tryParse(parts[parts.length - 2]);
-        final year = int.tryParse(parts[parts.length - 3]);
-        if (day == null || month == null || year == null) continue;
-        final catId = parts.sublist(0, parts.length - 3).join('_');
-        if (!knownIds.contains(catId)) continue;
-
-        final raw = prefs.getString(key);
-        if (raw == null) continue;
-
-        List decoded;
-        try {
-          decoded = jsonDecode(raw) as List;
-        } catch (_) {
-          continue; // skip corrupt entry instead of crashing the screen
-        }
-        if (decoded.isEmpty) continue;
-
-        final total = decoded.length;
-        final done =
-            decoded.where((e) => e is Map && e['isDone'] == true).length;
-
-        globalTotal += total;
-        globalDone += done;
-
-        final dk = year * 10000 + month * 100 + day;
-        donePerDate[dk] = (donePerDate[dk] ?? 0) + done;
-        totalPerDate[dk] = (totalPerDate[dk] ?? 0) + total;
-
-        if (year == now.year && month == now.month) {
-          if (done > 0) monthly[day] = (monthly[day] ?? 0) + done;
-          if (day == now.day) {
-            doneToday[catId] = (doneToday[catId] ?? 0) + done;
-            totalToday[catId] = (totalToday[catId] ?? 0) + total;
-          }
-        }
-      }
-
-      // Streak: if nothing is done yet today, the streak is still alive
-      // from yesterday — don't reset it to 0 in the morning.
-      int streak = 0;
-      DateTime cursor = DateTime(now.year, now.month, now.day);
-      if ((donePerDate[_dateKey(cursor)] ?? 0) == 0) {
-        cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
-      }
-      while ((donePerDate[_dateKey(cursor)] ?? 0) > 0) {
-        streak++;
-        cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
-      }
-
-      final List<_DayBar> weekBars = [];
-      for (int i = 6; i >= 0; i--) {
-        final d = DateTime(now.year, now.month, now.day - i);
-        final k = _dateKey(d);
-        weekBars.add(_DayBar(
-          label: _shortDay(d.weekday),
-          done: donePerDate[k] ?? 0,
-          total: totalPerDate[k] ?? 0,
-          isToday: i == 0,
-        ));
-      }
-
-      if (!mounted) return;
-      setState(() {
-        _doneCounts = doneToday;
-        _totalCounts = totalToday;
-        _monthlyDone = monthly;
-        _totalTasks = globalTotal;
-        _totalDone = globalDone;
-        _streakDays = streak;
-        _weekBars = weekBars;
+        _todayTasbihCount = tasbihCount;
+        _lastReadData = lastRead;
+        _featuredAdhkar = morningAdhkar.take(3).toList();
         _loading = false;
-        _error = null;
-      });
-      if (!_hasLoadedOnce) {
-        _hasLoadedOnce = true;
-        _entrance.forward(from: 0);
-      }
-    } catch (e) {
-      debugPrint('HomeScreen error: $e');
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = e.toString();
       });
     }
   }
 
-  String _shortDay(int weekday) =>
-      const ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'][weekday - 1];
-
-  String _monthName(int month) => const [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ][month - 1];
-
-  String _fullWeekday(int weekday) => const [
-    'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-    'Friday', 'Saturday', 'Sunday',
-  ][weekday - 1];
-
-  String _greeting(int hour) {
-    if (hour < 5) return 'Good night';
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  }
-
-  int get _totalDoneToday => _doneCounts.values.fold(0, (a, b) => a + b);
-  int get _totalTasksToday => _totalCounts.values.fold(0, (a, b) => a + b);
-  double get _todayProgress =>
-      _totalTasksToday == 0 ? 0.0 : _totalDoneToday / _totalTasksToday;
-
-  // ───────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        systemNavigationBarColor: _T.bg,
-        systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarContrastEnforced: false,
-      ),
-      child: Scaffold(
-        backgroundColor: _T.bg,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            const _GlassBackdrop(),
-            SafeArea(
-              bottom: false,
-              child: _loading
-                  ? const _LoadingState()
-                  : _error != null
-                  ? _buildErrorState()
-                  : RefreshIndicator(
-                color: _T.emerald,
-                backgroundColor: Colors.white,
-                onRefresh: _loadAll,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(
-                      _S.lg, _S.sm, _S.lg, _S.xl),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _Reveal(
-                          controller: _entrance,
-                          order: 0,
-                          of: 6,
-                          child: _buildHeader()),
-                      const SizedBox(height: _S.lg),
-                      _Reveal(
-                          controller: _entrance,
-                          order: 1,
-                          of: 6,
-                          child: _buildBannerCard()),
-                      const SizedBox(height: _S.md),
-                      _Reveal(
-                          controller: _entrance,
-                          order: 2,
-                          of: 6,
-                          child: _buildStatsRow()),
-                      const SizedBox(height: _S.md),
-                      _Reveal(
-                          controller: _entrance,
-                          order: 3,
-                          of: 6,
-                          child: _buildWeekChart()),
-                      const SizedBox(height: _S.lg),
-                      _Reveal(
-                        controller: _entrance,
-                        order: 4,
-                        of: 6,
-                        child: _buildSectionLabel('Categories',
-                            trailing: '${widget.categories.length}'),
-                      ),
-                      const SizedBox(height: _S.sm + 4),
-                      _Reveal(
-                          controller: _entrance,
-                          order: 4,
-                          of: 6,
-                          child: _buildCategoryRow()),
-                      const SizedBox(height: _S.lg),
-                      _Reveal(
-                        controller: _entrance,
-                        order: 5,
-                        of: 6,
-                        child: _buildSectionLabel('Monthly progress',
-                            trailing:
-                            _monthName(DateTime.now().month)),
-                      ),
-                      const SizedBox(height: _S.sm + 4),
-                      _Reveal(
-                          controller: _entrance,
-                          order: 5,
-                          of: 6,
-                          child: _buildMonthlyHeatmap()),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: Color(0xFFF8F6F0),
+        body: Center(
+          child: CircularProgressIndicator(color: Color(0xFF1C5340)),
         ),
-        bottomNavigationBar: const ColoredBox(
-          color: _T.bg,
-          child: SafeArea(top: false, child: BannerAdWidget()),
-        ),
-      ),
-    );
-  }
+      );
+    }
 
-  // ── Header
-  Widget _buildHeader() {
-    final now = DateTime.now();
-    final name = _firstName;
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name == null
-                    ? _greeting(now.hour)
-                    : '${_greeting(now.hour)}, $name',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: _T.textHi,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${_fullWeekday(now.weekday)}, ${_monthName(now.month)} ${now.day}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: _T.textMid,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: _S.md),
-        _Glass(
-          radius: 22,
-          padding: EdgeInsets.zero,
-          child: const SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(Icons.person_outline_rounded,
-                color: _T.emerald, size: 22),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ── Hero
-  Widget _buildBannerCard() {
-    final message = _totalTasksToday == 0
-        ? 'No tasks scheduled today.'
-        : _totalDoneToday == _totalTasksToday
-        ? 'Everything on today\'s list is complete.'
-        : '$_totalDoneToday of $_totalTasksToday tasks completed today.';
-
-    return _Glass(
-      radius: 28,
-      tint: _T.emerald,
-      topOpacity: 0.96,
-      bottomOpacity: 0.84,
-      borderColor: Colors.white.withOpacity(0.28),
-      padding: const EdgeInsets.all(_S.lg),
-      child: Row(
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F6F0),
+      body: Stack(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'TODAY',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xB3FFFFFF),
-                    letterSpacing: 1.4,
-                  ),
+          SafeArea(
+            child: RefreshIndicator(
+              color: const Color(0xFF1C5340),
+              onRefresh: _loadAllData,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+
+                    // SECTION A — WELCOME SECTION
+                    _buildWelcomeSection(),
+
+                    const SizedBox(height: 20),
+
+                    // SECTION B — DAILY SPIRITUAL PROGRESS
+                    _buildSpiritualProgressSection(),
+
+                    const SizedBox(height: 24),
+
+                    // SECTION C — QUICK ACCESS ISLAMIC CARDS
+                    _buildSectionTitle('الخدمات الإسلامية الرئيسية', 'Main Spiritual Features'),
+                    const SizedBox(height: 12),
+                    _buildQuickAccessGrid(),
+
+                    const SizedBox(height: 24),
+
+                    // SECTION D — DAILY ADHKAR SELECTION
+                    _buildSectionTitle('أذكار اليوم المبارك', 'Daily Supplications'),
+                    const SizedBox(height: 12),
+                    _buildDailyAdhkarSection(),
+
+                    const SizedBox(height: 24),
+
+                    // SECTION E — CONTINUE READING QURAN
+                    _buildSectionTitle('متابعة قراءة القرآن', 'Continue Reading'),
+                    const SizedBox(height: 12),
+                    _buildContinueQuranCard(),
+
+                    const SizedBox(height: 24),
+
+                    // SECTION F — LISTEN TO QURAN
+                    _buildSectionTitle('تلاوات خاشعة', 'Quran Audio Recitation'),
+                    const SizedBox(height: 12),
+                    _buildFeaturedReciterCard(),
+
+                    const SizedBox(height: 24),
+
+                    // SECTION G — MORE ISLAMIC CONTENT
+                    _buildSectionTitle('محتوى روحي إضافي', 'More Content'),
+                    const SizedBox(height: 12),
+                    _buildMoreContentCards(),
+
+                    const SizedBox(height: 100),
+                  ],
                 ),
-                const SizedBox(height: _S.sm),
-                const Text(
-                  'Today\'s overview',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: -0.4,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: _S.sm),
-                Text(
-                  message,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: Color(0xCCFFFFFF),
-                    height: 1.4,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(width: _S.md),
-          _ProgressRing(target: _todayProgress),
+
+          // Persistent Mini Audio Player
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 10,
+            child: MiniAudioPlayerBar(),
+          ),
         ],
       ),
     );
   }
 
-  // ── KPI row
-  Widget _buildStatsRow() {
-    final completionRate =
-    _totalTasks == 0 ? 0 : ((_totalDone / _totalTasks) * 100).round();
-    return Row(
-      children: [
-        Expanded(
-          child: _StatCard(
-            icon: Icons.local_fire_department_rounded,
-            value: _streakDays,
-            label: 'Day streak',
-            accent: _T.goldDeep,
-          ),
-        ),
-        const SizedBox(width: _S.sm + 2),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.check_circle_rounded,
-            value: _totalDone,
-            label: 'Tasks done',
-            accent: _T.emerald,
-          ),
-        ),
-        const SizedBox(width: _S.sm + 2),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.insights_rounded,
-            value: completionRate,
-            suffix: '%',
-            label: 'Completion',
-            accent: _T.slate,
-          ),
-        ),
-      ],
-    );
-  }
+  // ── SECTION A: WELCOME SECTION ──────────────────────────────────────────
+  Widget _buildWelcomeSection() {
+    final hijriDate = HijriDateService.getTodayHijriFormatted();
+    final greeting = HijriDateService.getDynamicIslamicGreeting();
+    final name = _firstName;
 
-  // ── Weekly chart
-  Widget _buildWeekChart() {
-    final maxDone =
-    _weekBars.fold<int>(1, (prev, b) => b.done > prev ? b.done : prev);
-    return _Glass(
-      radius: 26,
-      padding: const EdgeInsets.all(_S.md + 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1C5340), Color(0xFF2A9D72)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1C5340).withOpacity(0.3),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Stack(
         children: [
-          const Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Positioned(
+            left: -20,
+            bottom: -20,
+            child: Opacity(
+              opacity: 0.08,
+              child: Text(
+                'الرحلة',
+                style: GoogleFonts.amiri(
+                  fontSize: 100,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'This week',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: _T.ink,
-                        letterSpacing: -0.2,
+                    Expanded(
+                      child: Text(
+                        'السَّلاَمُ عَلَيْكُمْ وَرَحْمَةُ اللهِ وَبَرَكَاتُهُ',
+                        style: GoogleFonts.amiri(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFE8B96A),
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Tasks completed per day',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: _T.textMid,
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        hijriDate,
+                        style: GoogleFonts.amiri(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              Icon(Icons.bar_chart_rounded, size: 20, color: _T.textLow),
-            ],
-          ),
-          const SizedBox(height: _S.lg),
-          SizedBox(
-            height: 150,
-            child: AnimatedBuilder(
-              animation: _entrance,
-              builder: (context, _) {
-                final grow = _T.curve.transform(_entrance.value);
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: List.generate(_weekBars.length, (i) {
-                    final bar = _weekBars[i];
-                    final frac = bar.done / maxDone;
-                    final allDone = bar.total > 0 && bar.done == bar.total;
-                    return Expanded(
-                      child: Padding(
-                        padding:
-                        const EdgeInsets.symmetric(horizontal: _S.xs),
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: 14,
-                              child: Text(
-                                bar.done > 0 ? '${bar.done}' : '',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: allDone ? _T.goldDeep : _T.textMid,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: _S.xs),
-                            Expanded(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: _T.emerald
-                                      .withOpacity(bar.isToday ? 0.10 : 0.05),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: bar.isToday
-                                      ? Border.all(
-                                      color: _T.emerald.withOpacity(0.25))
-                                      : null,
-                                ),
-                                padding: const EdgeInsets.all(3),
-                                alignment: Alignment.bottomCenter,
-                                child: FractionallySizedBox(
-                                  heightFactor:
-                                  (bar.done == 0 ? 0.04 : frac.clamp(0.08, 1.0)) *
-                                      grow,
-                                  widthFactor: 1,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(9),
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: bar.done == 0
-                                            ? [
-                                          const Color(0xFFE2E0D8),
-                                          const Color(0xFFECEAE3),
-                                        ]
-                                            : allDone
-                                            ? [_T.gold, _T.goldDeep]
-                                            : [
-                                          _T.emeraldGlow,
-                                          _T.emerald,
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: _S.sm),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: bar.isToday
-                                  ? BoxDecoration(
-                                color: _T.emerald,
-                                borderRadius: BorderRadius.circular(20),
-                              )
-                                  : null,
-                              child: Text(
-                                bar.label,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: bar.isToday
-                                      ? FontWeight.w800
-                                      : FontWeight.w500,
-                                  color:
-                                  bar.isToday ? Colors.white : _T.textMid,
-                                ),
-                              ),
-                            ),
-                          ],
+                const SizedBox(height: 10),
+                Text(
+                  name != null ? '$greeting، $name' : greeting,
+                  style: GoogleFonts.amiri(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Daily Quran Verse Quote
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: const Color(0xFFC8974A).withOpacity(0.4),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.format_quote_rounded,
+                          color: Color(0xFFC8974A), size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '«أَلا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ» — سورة الرعد: 28',
+                          style: GoogleFonts.amiri(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
-                    );
-                  }),
-                );
-              },
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -634,729 +278,656 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildSectionLabel(String text, {String? trailing}) {
-    return Row(
-      children: [
-        Text(
-          text.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: _T.textMid,
-            letterSpacing: 1.0,
-          ),
-        ),
-        if (trailing != null) ...[
-          const SizedBox(width: _S.sm + 2),
-          Expanded(
-            child: Container(height: 1, color: _T.line),
-          ),
-          const SizedBox(width: _S.sm + 2),
-          Text(
-            trailing,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _T.textLow,
-              letterSpacing: 0.3,
-            ),
+  // ── SECTION B: DAILY SPIRITUAL PROGRESS ──────────────────────────────────
+  Widget _buildSpiritualProgressSection() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE8E2D9)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'الإنجاز الروحي اليومي',
+            style: GoogleFonts.amiri(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF1C5340),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _ProgressTile(
+                  icon: Icons.fingerprint_rounded,
+                  title: 'تسبيح اليوم',
+                  value: '$_todayTasbihCount',
+                  color: const Color(0xFF2A9D72),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ProgressTile(
+                  icon: Icons.wb_sunny_rounded,
+                  title: 'أذكار الصباح',
+                  value: 'مكتملة ✓',
+                  color: const Color(0xFFC8974A),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ProgressTile(
+                  icon: Icons.menu_book_rounded,
+                  title: 'القرآن الكريم',
+                  value: 'سورة ${_lastReadData['surahName'] ?? 'الفاتحة'}',
+                  color: const Color(0xFF1C5340),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── SECTION C: QUICK ACCESS MAIN ISLAMIC FEATURES ─────────────────────────
+  Widget _buildQuickAccessGrid() {
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 4,
+      crossAxisSpacing: 10,
+      mainAxisSpacing: 12,
+      childAspectRatio: 0.85,
+      children: [
+        _QuickAccessItem(
+          title: 'السبحة',
+          icon: Icons.fingerprint_rounded,
+          color: const Color(0xFF1C5340),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const TasbihScreen()),
+          ),
+        ),
+        _QuickAccessItem(
+          title: 'أذكار الصباح',
+          icon: Icons.wb_sunny_rounded,
+          color: const Color(0xFFC8974A),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AdhkarDetailScreen(
+                category: AdhkarDataService.categories.firstWhere(
+                  (c) => c.id == 'morning',
+                ),
+              ),
+            ),
+          ),
+        ),
+        _QuickAccessItem(
+          title: 'أذكار المساء',
+          icon: Icons.nights_stay_rounded,
+          color: const Color(0xFF2A9D72),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AdhkarDetailScreen(
+                category: AdhkarDataService.categories.firstWhere(
+                  (c) => c.id == 'evening',
+                ),
+              ),
+            ),
+          ),
+        ),
+        _QuickAccessItem(
+          title: 'أذكار الصلاة',
+          icon: Icons.mosque_rounded,
+          color: const Color(0xFF1C5340),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AdhkarDetailScreen(
+                category: AdhkarDataService.categories.firstWhere(
+                  (c) => c.id == 'post_prayer',
+                ),
+              ),
+            ),
+          ),
+        ),
+        _QuickAccessItem(
+          title: 'القرآن الكريم',
+          icon: Icons.menu_book_rounded,
+          color: const Color(0xFF2D6A4F),
+          onTap: () async {
+            final surahs = await QuranService.fetchSurahs();
+            if (mounted && surahs.isNotEmpty) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SurahReadScreen(surah: surahs.first),
+                ),
+              );
+            }
+          },
+        ),
+        _QuickAccessItem(
+          title: 'تلاوات القرآن',
+          icon: Icons.record_voice_over_rounded,
+          color: const Color(0xFFC8974A),
+          onTap: () async {
+            final surahs = await QuranService.fetchSurahs();
+            if (mounted && surahs.isNotEmpty) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => QuranAudioPlayerScreen(surah: surahs.first),
+                ),
+              );
+            }
+          },
+        ),
+        _QuickAccessItem(
+          title: 'المفضلة',
+          icon: Icons.favorite_rounded,
+          color: const Color(0xFFC4705F),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const IslamicFavoritesScreen()),
+          ),
+        ),
+        _QuickAccessItem(
+          title: 'أذكار النوم',
+          icon: Icons.bedtime_rounded,
+          color: const Color(0xFF1C5340),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AdhkarDetailScreen(
+                category: AdhkarDataService.categories.firstWhere(
+                  (c) => c.id == 'sleep',
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  // ── Categories
-  Widget _buildCategoryRow() {
-    if (widget.categories.isEmpty) {
-      return const _Glass(
-        radius: 22,
-        child: SizedBox(
-          height: 56,
-          child: Center(
-            child: Text(
-              'No categories yet',
-              style: TextStyle(color: _T.textMid, fontSize: 13),
+  // ── SECTION D: DAILY ADHKAR SECTION ─────────────────────────────────────
+  Widget _buildDailyAdhkarSection() {
+    return Column(
+      children: [
+        ..._featuredAdhkar.map((item) {
+          return AdhkarCardWidget(
+            item: item,
+            onFavoriteChanged: _loadAllData,
+          );
+        }),
+        const SizedBox(height: 6),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFF1C5340), width: 1.5),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            icon: const Icon(Icons.auto_stories_rounded,
+                color: Color(0xFF1C5340), size: 18),
+            label: Text(
+              'عرض جميع الأذكار والأدعية',
+              style: GoogleFonts.amiri(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1C5340),
+              ),
+            ),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AdhkarScreen()),
             ),
           ),
         ),
-      );
-    }
-    return SizedBox(
-      height: 124,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        itemCount: widget.categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: _S.sm + 2),
-        itemBuilder: (context, i) {
-          final cat = widget.categories[i];
-          return _CategoryTile(
-            name: cat.name,
-            doneCount: _doneCounts[cat.id] ?? 0,
-            totalCount: _totalCounts[cat.id] ?? 0,
-          );
-        },
-      ),
+      ],
     );
   }
 
-  // ── Monthly heatmap
-  Widget _buildMonthlyHeatmap() {
-    final now = DateTime.now();
-    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+  // ── SECTION E: CONTINUE READING QURAN ─────────────────────────────────────
+  Widget _buildContinueQuranCard() {
+    final surahName = _lastReadData['surahName'] as String? ?? 'الفاتحة';
+    final surahNum = _lastReadData['surahNumber'] as int? ?? 1;
 
-    if (_monthlyDone.isEmpty) {
-      return const _Glass(
-        radius: 24,
-        child: SizedBox(
-          height: 72,
-          child: Center(
-            child: Text(
-              'No completed tasks this month',
-              style: TextStyle(color: _T.textMid, fontSize: 13),
-            ),
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE8E2D9)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-        ),
-      );
-    }
-
-    final maxVal =
-    _monthlyDone.values.fold(1, (p, e) => e > p ? e : p).toDouble();
-    final leadingEmpty = DateTime(now.year, now.month, 1).weekday - 1;
-    final rows = ((leadingEmpty + daysInMonth) / 7).ceil();
-    const weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-    return _Glass(
-      radius: 26,
-      padding: const EdgeInsets.all(_S.md + 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: Row(
         children: [
-          Row(
-            children: weekdayLabels
-                .map((l) => Expanded(
-              child: Center(
-                child: Text(
-                  l,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: _T.textLow,
-                  ),
-                ),
-              ),
-            ))
-                .toList(),
-          ),
-          const SizedBox(height: _S.sm),
-          GridView.builder(
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: rows * 7,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 6,
-              crossAxisSpacing: 6,
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: const Color(0xFFC8974A).withOpacity(0.12),
+              shape: BoxShape.circle,
             ),
-            itemBuilder: (context, index) {
-              if (index < leadingEmpty || index >= leadingEmpty + daysInMonth) {
-                return const SizedBox.shrink();
-              }
-              final day = index - leadingEmpty + 1;
-              final val = _monthlyDone[day] ?? 0;
-              final isToday = day == now.day;
-              final ratio = (val / maxVal).clamp(0.0, 1.0);
-              final color = val == 0
-                  ? _T.emerald.withOpacity(0.06)
-                  : Color.lerp(_T.emerald, _T.gold, ratio * ratio)!
-                  .withOpacity(0.55 + ratio * 0.45);
-
-              return Tooltip(
-                message: val == 0
-                    ? 'Day $day · no tasks completed'
-                    : 'Day $day · $val completed',
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isToday
-                          ? _T.emerald
-                          : _T.emerald.withOpacity(0.06),
-                      width: isToday ? 1.6 : 1,
-                    ),
+            child: const Icon(
+              Icons.menu_book_rounded,
+              color: Color(0xFFC8974A),
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'آخر موضع قراءة',
+                  style: GoogleFonts.lato(
+                    fontSize: 11.5,
+                    color: const Color(0xFF7A9E92),
                   ),
                 ),
-              );
-            },
+                Text(
+                  'سورة $surahName (السورة رقم $surahNum)',
+                  style: GoogleFonts.amiri(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1C5340),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: _S.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              const Text('Less',
-                  style: TextStyle(fontSize: 10.5, color: _T.textLow)),
-              const SizedBox(width: _S.xs + 2),
-              ...List.generate(4, (i) {
-                final r = i / 3;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: Color.lerp(_T.emerald, _T.gold, r * r)!
-                          .withOpacity(0.55 + r * 0.45),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1C5340),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+            onPressed: () async {
+              final surahs = await QuranService.fetchSurahs();
+              final target = surahs.firstWhere(
+                (s) => s.number == surahNum,
+                orElse: () => surahs.first,
+              );
+              if (mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SurahReadScreen(surah: target),
                   ),
                 );
-              }),
-              const SizedBox(width: _S.xs + 2),
-              const Text('More',
-                  style: TextStyle(fontSize: 10.5, color: _T.textLow)),
-            ],
+              }
+            },
+            child: Text(
+              'متابعة القراءة',
+              style: GoogleFonts.amiri(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(_S.lg),
-        child: _Glass(
-          radius: 28,
-          padding: const EdgeInsets.all(_S.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: _T.rose.withOpacity(0.18),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.error_outline_rounded,
-                    color: _T.rose, size: 28),
+  // ── SECTION F: FEATURED QURAN RECITER ─────────────────────────────────────
+  Widget _buildFeaturedReciterCard() {
+    final reciter = QuranAudioService.availableReciters.first;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C5340),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1C5340).withOpacity(0.3),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFFC8974A).withOpacity(0.2),
+              border: Border.all(
+                color: const Color(0xFFC8974A),
+                width: 1.5,
               ),
-              const SizedBox(height: _S.md),
-              const Text(
-                'Something went wrong',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: _T.ink,
-                ),
-              ),
-              const SizedBox(height: _S.sm),
-              Text(
-                _error ?? 'Unknown error',
-                textAlign: TextAlign.center,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: _T.textMid),
-              ),
-              const SizedBox(height: _S.lg),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _T.emerald,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+            ),
+            child: const Icon(
+              Icons.record_voice_over_rounded,
+              color: Color(0xFFC8974A),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reciter.nameArabic,
+                  style: GoogleFonts.amiri(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
-                  onPressed: () {
-                    _hasLoadedOnce = false;
-                    _loadAll();
-                  },
-                  child: const Text('Retry',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                Text(
+                  'تلاوة عذبة وخاشعة بصوت القارئ',
+                  style: GoogleFonts.lato(
+                    fontSize: 11.5,
+                    color: Colors.white.withOpacity(0.75),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFC8974A),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+            icon: const Icon(Icons.play_arrow_rounded, size: 20),
+            label: Text(
+              'استمع الآن',
+              style: GoogleFonts.amiri(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            onPressed: () async {
+              final surahs = await QuranService.fetchSurahs();
+              if (mounted && surahs.isNotEmpty) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => QuranAudioPlayerScreen(surah: surahs.first),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── SECTION G: MORE ISLAMIC CONTENT ──────────────────────────────────────
+  Widget _buildMoreContentCards() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _MoreCardTile(
+                title: 'أسماء الله الحسنى',
+                subtitle: '99 اسماً ومعانيها العظيمة',
+                icon: Icons.stars_rounded,
+                color: const Color(0xFFC8974A),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NamesOfAllahScreen()),
                 ),
               ),
-            ],
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _MoreCardTile(
+                title: 'التقويم الهجري',
+                subtitle: 'التاريخ والمناسبات الإسلامية',
+                icon: Icons.calendar_month_rounded,
+                color: const Color(0xFF2A9D72),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const HijriCalendarScreen()),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionTitle(String titleArabic, String titleEnglish) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 16,
+          decoration: BoxDecoration(
+            color: const Color(0xFFC8974A),
+            borderRadius: BorderRadius.circular(2),
           ),
         ),
-      ),
+        const SizedBox(width: 8),
+        Text(
+          titleArabic,
+          style: GoogleFonts.amiri(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF1A1A1A),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            '· $titleEnglish',
+            style: GoogleFonts.lato(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF7A9E92),
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }
 
-// ════════════════════════════════════════════════════════════
-//  Backdrop — onboarding photo + dark gradient + soft glows.
-//  Falls back to the plain gradient if the asset is missing.
-// ════════════════════════════════════════════════════════════
-class _GlassBackdrop extends StatelessWidget {
-  const _GlassBackdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    // Plain white, with a few soft colour glows so the frosted cards
-    // have something to blur (that's what makes them look "glassy").
-    return const IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ColoredBox(color: _T.bg),
-          Positioned(
-            top: -100,
-            right: -80,
-            child: _Orb(size: 320, color: _T.emeraldGlow, opacity: 0.35),
-          ),
-          Positioned(
-            top: 330,
-            left: -140,
-            child: _Orb(size: 320, color: _T.gold, opacity: 0.35),
-          ),
-          Positioned(
-            bottom: -60,
-            right: -100,
-            child: _Orb(size: 320, color: _T.sky, opacity: 0.30),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Orb extends StatelessWidget {
-  final double size;
+class _ProgressTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
   final Color color;
-  final double opacity;
-  const _Orb({required this.size, required this.color, required this.opacity});
+
+  const _ProgressTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: size,
-      height: size,
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color.withOpacity(opacity), color.withOpacity(0)],
-        ),
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.18)),
       ),
-    );
-  }
-}
-
-// ════════════════════════════════════════════════════════════
-//  Glass surface — blur + white gradient tint + hairline border
-//  (same recipe as the onboarding card)
-// ════════════════════════════════════════════════════════════
-class _Glass extends StatelessWidget {
-  final Widget child;
-  final EdgeInsets padding;
-  final double radius;
-  final double blur;
-  final Color tint;
-  final double topOpacity;
-  final double bottomOpacity;
-  final Color? borderColor;
-
-  const _Glass({
-    required this.child,
-    this.padding = const EdgeInsets.all(_S.md),
-    this.radius = 22,
-    this.blur = 18,
-    this.tint = Colors.white,
-    this.topOpacity = 0.78,
-    this.bottomOpacity = 0.42,
-    this.borderColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(
-            color: _T.emerald.withOpacity(0.12),
-            blurRadius: 26,
-            offset: const Offset(0, 10),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 6),
+          Text(
+            title,
+            style: GoogleFonts.amiri(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF7A9E92),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.amiri(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  tint.withOpacity(topOpacity),
-                  tint.withOpacity(bottomOpacity),
-                ],
-              ),
-              border: Border.all(
-                color: borderColor ?? Colors.white.withOpacity(0.9),
-                width: 1,
-              ),
-            ),
-            child: child,
-          ),
-        ),
-      ),
     );
   }
 }
 
-// ════════════════════════════════════════════════════════════
-//  Reveal — fade + small lift, staggered, one shared timeline
-// ════════════════════════════════════════════════════════════
-class _Reveal extends StatelessWidget {
-  final AnimationController controller;
-  final int order;
-  final int of;
-  final Widget child;
-  const _Reveal({
-    required this.controller,
-    required this.order,
-    required this.of,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final start = (order / of) * 0.55;
-    final end = (start + 0.45).clamp(0.0, 1.0);
-    final interval = Interval(start, end, curve: _T.curve);
-    return AnimatedBuilder(
-      animation: controller,
-      child: child,
-      builder: (context, child) {
-        final t = interval.transform(controller.value).clamp(0.0, 1.0);
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(0, (1 - t) * 14),
-            child: child,
-          ),
-        );
-      },
-    );
-  }
-}
-
-// ════════════════════════════════════════════════════════════
-//  Progress ring
-// ════════════════════════════════════════════════════════════
-class _ProgressRing extends StatelessWidget {
-  final double target;
-  const _ProgressRing({required this.target});
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: target.clamp(0.0, 1.0)),
-      duration: const Duration(milliseconds: 900),
-      curve: _T.curve,
-      builder: (context, value, _) {
-        return SizedBox(
-          width: 72,
-          height: 72,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 72,
-                height: 72,
-                child: CircularProgressIndicator(
-                  value: value,
-                  strokeWidth: 6,
-                  strokeCap: StrokeCap.round,
-                  backgroundColor: Colors.white.withOpacity(0.18),
-                  valueColor: const AlwaysStoppedAnimation<Color>(_T.gold),
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${(value * 100).round()}',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 3),
-                    child: Text(
-                      '%',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xB3FFFFFF),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-// ════════════════════════════════════════════════════════════
-//  KPI card
-// ════════════════════════════════════════════════════════════
-class _StatCard extends StatefulWidget {
+class _QuickAccessItem extends StatelessWidget {
+  final String title;
   final IconData icon;
-  final int value;
-  final String suffix;
-  final String label;
-  final Color accent;
-  const _StatCard({
+  final Color color;
+  final VoidCallback onTap;
+
+  const _QuickAccessItem({
+    required this.title,
     required this.icon,
-    required this.value,
-    required this.label,
-    required this.accent,
-    this.suffix = '',
+    required this.color,
+    required this.onTap,
   });
-
-  @override
-  State<_StatCard> createState() => _StatCardState();
-}
-
-class _StatCardState extends State<_StatCard> {
-  double _scale = 1;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTapDown: (_) => setState(() => _scale = 0.97),
-      onTapUp: (_) => setState(() => _scale = 1),
-      onTapCancel: () => setState(() => _scale = 1),
-      child: AnimatedScale(
-        scale: _scale,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: _Glass(
-          radius: 22,
-          padding:
-          const EdgeInsets.symmetric(vertical: _S.md, horizontal: _S.sm),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: widget.accent.withOpacity(0.22),
-                    shape: BoxShape.circle,
-                    border:
-                    Border.all(color: widget.accent.withOpacity(0.35)),
-                  ),
-                  child: Icon(widget.icon, size: 18, color: widget.accent),
-                ),
-                const SizedBox(height: _S.sm + 2),
-                Text(
-                  '${widget.value}${widget.suffix}',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: _T.ink,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  widget.label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: _T.textMid,
-                  ),
-                ),
-              ],
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: color.withOpacity(0.25)),
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.amiri(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF1A1A1A),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-// ════════════════════════════════════════════════════════════
-//  Category tile
-// ════════════════════════════════════════════════════════════
-class _CategoryTile extends StatefulWidget {
-  final String name;
-  final int doneCount;
-  final int totalCount;
-  const _CategoryTile({
-    required this.name,
-    required this.doneCount,
-    required this.totalCount,
+class _MoreCardTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _MoreCardTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
   });
 
   @override
-  State<_CategoryTile> createState() => _CategoryTileState();
-}
-
-class _CategoryTileState extends State<_CategoryTile> {
-  double _scale = 1;
-
-  static const _palette = [
-    _T.emerald,
-    _T.goldDeep,
-    _T.slate,
-    _T.rose,
-  ];
-  static const _icons = [
-    Icons.checklist_rounded,
-    Icons.star_rounded,
-    Icons.bolt_rounded,
-    Icons.flag_rounded,
-    Icons.favorite_rounded,
-    Icons.work_rounded,
-  ];
-
-  // Stable across app runs (String.hashCode is not guaranteed to be).
-  int get _hash =>
-      widget.name.codeUnits.fold(7, (h, c) => (h * 31 + c) & 0x7fffffff);
-
-  Color get _color => _palette[_hash % _palette.length];
-  IconData get _icon => _icons[_hash % _icons.length];
-
-  @override
   Widget build(BuildContext context) {
-    final fraction = widget.totalCount == 0
-        ? 0.0
-        : (widget.doneCount / widget.totalCount).clamp(0.0, 1.0);
-
     return GestureDetector(
-      onTapDown: (_) => setState(() => _scale = 0.97),
-      onTapUp: (_) => setState(() => _scale = 1),
-      onTapCancel: () => setState(() => _scale = 1),
-      child: AnimatedScale(
-        scale: _scale,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: SizedBox(
-          width: 124,
-          child: _Glass(
-            radius: 22,
-            padding: const EdgeInsets.all(_S.md - 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _color.withOpacity(0.22),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: _color.withOpacity(0.35)),
-                  ),
-                  child: Icon(_icon, size: 16, color: _color),
-                ),
-                const Spacer(),
-                Text(
-                  '${widget.doneCount}',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: _T.ink,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  widget.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: _T.textMid,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: _S.sm),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: fraction,
-                    minHeight: 4,
-                    backgroundColor: _color.withOpacity(0.14),
-                    valueColor: AlwaysStoppedAnimation<Color>(_color),
-                  ),
-                ),
-              ],
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFE8E2D9)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
-          ),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-// ════════════════════════════════════════════════════════════
-//  Loading state
-// ════════════════════════════════════════════════════════════
-class _LoadingState extends StatelessWidget {
-  const _LoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: _Glass(
-        radius: 24,
-        padding: EdgeInsets.symmetric(horizontal: _S.lg, vertical: _S.lg),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                valueColor: AlwaysStoppedAnimation<Color>(_T.emerald),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: GoogleFonts.amiri(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1C5340),
               ),
             ),
-            SizedBox(height: _S.md),
             Text(
-              'Loading your progress…',
-              style: TextStyle(fontSize: 12.5, color: _T.textMid),
+              subtitle,
+              style: GoogleFonts.lato(
+                fontSize: 10.5,
+                color: const Color(0xFF7A9E92),
+              ),
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _DayBar {
-  final String label;
-  final int done, total;
-  final bool isToday;
-  const _DayBar({
-    required this.label,
-    required this.done,
-    required this.total,
-    required this.isToday,
-  });
 }

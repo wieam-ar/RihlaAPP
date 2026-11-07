@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'package:rihla/data/models/surahmodel.dart';
 import 'package:rihla/data/servives/quran_service.dart';
+import 'package:rihla/features/islamic/screens/quran_audio_player_screen.dart';
+import 'package:rihla/features/islamic/services/quran_bookmarks_service.dart';
+import 'package:rihla/features/islamic/widgets/mini_audio_player_bar.dart';
 
 class SurahReadScreen extends StatefulWidget {
   final Surah surah;
@@ -31,16 +35,21 @@ class _SurahReadScreenState extends State<SurahReadScreen>
     );
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeIn);
     _fetchAyahs();
-    SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.white, // top bar
-      statusBarIconBrightness: Brightness.dark, // icons black
-      
-      systemNavigationBarColor: Colors.white, // bottom bar
-      systemNavigationBarIconBrightness: Brightness.dark, // icons black
-    ),
-  );
 
+    // Save reading bookmark
+    QuranBookmarksService.saveLastReadPosition(
+      surahNumber: widget.surah.number,
+      surahName: widget.surah.name,
+    );
+
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+    );
   }
 
   @override
@@ -67,12 +76,10 @@ class _SurahReadScreenState extends State<SurahReadScreen>
     }
   }
 
-  /// All ayahs joined into one continuous flowing string,
-  /// with embedded Unicode end-of-ayah markers ۝ number ۝
   String _buildFlowingText() {
     final buffer = StringBuffer();
     for (final ayah in _ayahs) {
-      final text   = ayah['text'] as String;
+      final text = ayah['text'] as String;
       final number = ayah['numberInSurah'] as int;
       buffer.write('$text \u06DD$number\u06DD ');
     }
@@ -84,14 +91,26 @@ class _SurahReadScreenState extends State<SurahReadScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildTopBar(),
-            _buildSurahHeader(),
-            Expanded(child: _buildBody()),
-          ],
-        ),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                _buildTopBar(),
+                _buildSurahHeader(),
+                Expanded(child: _buildBody()),
+              ],
+            ),
+          ),
+
+          // Floating Audio Player
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 10,
+            child: MiniAudioPlayerBar(),
+          ),
+        ],
       ),
     );
   }
@@ -108,6 +127,16 @@ class _SurahReadScreenState extends State<SurahReadScreen>
           ),
           const Spacer(),
           _CircleBtn(
+            icon: Icons.play_arrow_rounded,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => QuranAudioPlayerScreen(surah: widget.surah),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          _CircleBtn(
             icon: Icons.text_decrease_rounded,
             onTap: () =>
                 setState(() => _fontSize = (_fontSize - 2).clamp(18, 42)),
@@ -118,8 +147,6 @@ class _SurahReadScreenState extends State<SurahReadScreen>
             onTap: () =>
                 setState(() => _fontSize = (_fontSize + 2).clamp(18, 42)),
           ),
-          const SizedBox(width: 6),
-          _CircleBtn(icon: Icons.bookmark_border_rounded, onTap: () {}),
         ],
       ),
     );
@@ -134,7 +161,6 @@ class _SurahReadScreenState extends State<SurahReadScreen>
           _DecorativeDivider(),
           const SizedBox(height: 16),
 
-          // Arabic surah name
           Text(
             widget.surah.name,
             style: const TextStyle(
@@ -146,7 +172,6 @@ class _SurahReadScreenState extends State<SurahReadScreen>
           ),
           const SizedBox(height: 4),
 
-          // English name
           Text(
             widget.surah.englishName.toUpperCase(),
             style: GoogleFonts.lato(
@@ -167,7 +192,6 @@ class _SurahReadScreenState extends State<SurahReadScreen>
           ),
           const SizedBox(height: 10),
 
-          // Meta pills
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -180,7 +204,6 @@ class _SurahReadScreenState extends State<SurahReadScreen>
           ),
           const SizedBox(height: 14),
 
-          // Basmala — skip for Al-Fatiha (1) and At-Tawbah (9)
           if (widget.surah.number != 1 && widget.surah.number != 9)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -210,10 +233,10 @@ class _SurahReadScreenState extends State<SurahReadScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
+            const SizedBox(
               width: 34, height: 34,
               child: CircularProgressIndicator(
-                color: const Color(0xFF2C5F4A),
+                color: Color(0xFF2C5F4A),
                 strokeWidth: 2,
               ),
             ),
@@ -266,11 +289,10 @@ class _SurahReadScreenState extends State<SurahReadScreen>
     );
   }
 
-  // ─── MUSHAF FLOWING PAGE ──────────────────────────────────────────────────
   Widget _buildMushafPage() {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(22, 16, 22, 80),
+      padding: const EdgeInsets.fromLTRB(22, 16, 22, 100),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Text(
@@ -288,9 +310,6 @@ class _SurahReadScreenState extends State<SurahReadScreen>
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  DECORATIVE DIVIDER
-// ─────────────────────────────────────────────────────────────────────────────
 class _DecorativeDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -308,10 +327,10 @@ class _DecorativeDivider extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 10),
           child: Icon(Icons.star_rounded,
-              size: 11, color: const Color(0xFFC8974A)),
+              size: 11, color: Color(0xFFC8974A)),
         ),
         Expanded(
           child: Container(
@@ -330,9 +349,6 @@ class _DecorativeDivider extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  META PILL
-// ─────────────────────────────────────────────────────────────────────────────
 class _MetaPill extends StatelessWidget {
   final String label;
   const _MetaPill({required this.label});
@@ -359,9 +375,6 @@ class _MetaPill extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  CIRCLE BUTTON
-// ─────────────────────────────────────────────────────────────────────────────
 class _CircleBtn extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;

@@ -2,12 +2,10 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rihla/core/widgets/navigation/navigation.dart';
 import 'package:rihla/features/auth/register/registerScreen.dart';
-import 'package:rihla/features/dashboard/HomeScreen.dart';
-
-import '../../../core/widgets/navigation/navigation.dart';
 
 // ─────────────────────────────────────────────
 // Design tokens — same glass language as the onboarding flow:
@@ -144,16 +142,16 @@ class _LoginScreenState extends State<LoginScreen>
       String message;
       switch (e.code) {
         case 'user-not-found':
-          message = "No user found with this email.";
+          message = "لم يتم العثور على حساب بهذا البريد الإلكتروني.";
           break;
         case 'wrong-password':
-          message = "Incorrect password.";
+          message = "كلمة المرور غير صحيحة.";
           break;
         case 'invalid-email':
-          message = "Invalid email address.";
+          message = "البريد الإلكتروني غير صالحة صيغته.";
           break;
         default:
-          message = "Login failed. Please try again.";
+          message = "فشل تسجيل الدخول. يرجى إعادة المحاولة.";
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -162,7 +160,7 @@ class _LoginScreenState extends State<LoginScreen>
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Something went wrong.")),
+        const SnackBar(content: Text("حدث خطأ غير متوقع.")),
       );
     } finally {
       if (mounted) setState(() => isLoading = false);
@@ -245,10 +243,10 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                           const SizedBox(height: 20),
 
-                          const Text(
-                            "Welcome back",
+                          Text(
+                            "مرحباً بك مجدداً",
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: GoogleFonts.amiri(
                               fontSize: 28,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -257,13 +255,13 @@ class _LoginScreenState extends State<LoginScreen>
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            "Sign in to continue your journey",
+                          Text(
+                            "سجّل دخولك لمتابعة رحلتك العبادية واليومية",
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14,
+                            style: GoogleFonts.amiri(
+                              fontSize: 15,
                               color: Colors.white70,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 28),
@@ -295,18 +293,18 @@ class _LoginScreenState extends State<LoginScreen>
                                       _buildField(
                                         controller: emailController,
                                         focusNode: _emailFocus,
-                                        label: "Email",
+                                        label: "البريد الإلكتروني",
                                         icon: Icons.mail_outline_rounded,
                                         keyboardType:
                                         TextInputType.emailAddress,
                                         validator: (v) =>
-                                        v!.isEmpty ? "Enter email" : null,
+                                        v!.isEmpty ? "أدخل البريد الإلكتروني" : null,
                                       ),
                                       const SizedBox(height: 16),
                                       _buildField(
                                         controller: passwordController,
                                         focusNode: _passwordFocus,
-                                        label: "Password",
+                                        label: "كلمة المرور",
                                         icon: Icons.lock_outline_rounded,
                                         obscureText: _obscurePassword,
                                         suffixIcon: GestureDetector(
@@ -322,7 +320,7 @@ class _LoginScreenState extends State<LoginScreen>
                                           ),
                                         ),
                                         validator: (v) => v!.isEmpty
-                                            ? "Enter password"
+                                            ? "أدخل كلمة المرور"
                                             : null,
                                       ),
                                       const SizedBox(height: 14),
@@ -370,13 +368,13 @@ class _LoginScreenState extends State<LoginScreen>
                                                       : null,
                                                 ),
                                                 const SizedBox(width: 8),
-                                                const Text(
-                                                  "Remember me",
-                                                  style: TextStyle(
-                                                    fontSize: 13,
+                                                Text(
+                                                  "تذكرني",
+                                                  style: GoogleFonts.amiri(
+                                                    fontSize: 14,
                                                     color: Colors.white,
                                                     fontWeight:
-                                                    FontWeight.w500,
+                                                    FontWeight.w700,
                                                   ),
                                                 ),
                                               ],
@@ -391,13 +389,22 @@ class _LoginScreenState extends State<LoginScreen>
                                                   email: emailController.text
                                                       .trim(),
                                                 );
+                                                if (context.mounted) {
+                                                  ScaffoldMessenger.of(context)
+                                                      .showSnackBar(
+                                                    const SnackBar(
+                                                      content: Text(
+                                                          "تم إرسال رابط إعادة ضبط كلمة المرور إلى بريدك الإلكتروني."),
+                                                    ),
+                                                  );
+                                                }
                                               }
                                             },
-                                            child: const Text(
-                                              "Forgot password?",
-                                              style: TextStyle(
+                                            child: Text(
+                                              "نسيت كلمة المرور؟",
+                                              style: GoogleFonts.amiri(
                                                 fontSize: 13,
-                                                fontWeight: FontWeight.w500,
+                                                fontWeight: FontWeight.w700,
                                                 color: Colors.white70,
                                               ),
                                             ),
@@ -407,7 +414,7 @@ class _LoginScreenState extends State<LoginScreen>
                                       const SizedBox(height: 22),
 
                                       _GlassPrimaryButton(
-                                        label: "Sign in",
+                                        label: "تسجيل الدخول",
                                         isLoading: isLoading,
                                         onPressed: login,
                                       ),
@@ -429,16 +436,16 @@ class _LoginScreenState extends State<LoginScreen>
                               );
                             },
                             child: RichText(
-                              text: const TextSpan(
-                                text: "Don't have an account? ",
-                                style: TextStyle(
+                              text: TextSpan(
+                                text: "ليس لديك حساب؟ ",
+                                style: GoogleFonts.amiri(
                                   color: Colors.white70,
-                                  fontSize: 13.5,
+                                  fontSize: 14,
                                 ),
                                 children: [
                                   TextSpan(
-                                    text: "Create account",
-                                    style: TextStyle(
+                                    text: "إنشاء حساب جديد",
+                                    style: GoogleFonts.amiri(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w700,
                                     ),

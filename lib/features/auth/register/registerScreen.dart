@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:rihla/features/auth/login/loginScreen.dart';
 
 // ─────────────────────────────────────────────
@@ -200,10 +201,10 @@ class _RegisterScreenState extends State<RegisterScreen>
                           ),
                           const SizedBox(height: 20),
 
-                          const Text(
-                            "Create account",
+                          Text(
+                            "إنشاء حساب جديد",
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: GoogleFonts.amiri(
                               fontSize: 27,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -212,13 +213,13 @@ class _RegisterScreenState extends State<RegisterScreen>
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            "Sign up to start planning your trips",
+                          Text(
+                            "سجّل للبدء في رحلتك الروحية واليومية",
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14,
+                            style: GoogleFonts.amiri(
+                              fontSize: 15,
                               color: Colors.white70,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 28),
@@ -248,28 +249,28 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       _buildField(
                                         controller: nameController,
                                         focusNode: _nameFocus,
-                                        label: "Full name",
+                                        label: "الاسم الكامل",
                                         icon: Icons.person_outline_rounded,
                                         validator: (v) => v!.isEmpty
-                                            ? "Enter your name"
+                                            ? "أدخل الاسم الكامل"
                                             : null,
                                       ),
                                       const SizedBox(height: 16),
                                       _buildField(
                                         controller: emailController,
                                         focusNode: _emailFocus,
-                                        label: "Email",
+                                        label: "البريد الإلكتروني",
                                         icon: Icons.mail_outline_rounded,
                                         keyboardType:
                                         TextInputType.emailAddress,
                                         validator: (v) =>
-                                        v!.isEmpty ? "Enter email" : null,
+                                        v!.isEmpty ? "أدخل البريد الإلكتروني" : null,
                                       ),
                                       const SizedBox(height: 16),
                                       _buildField(
                                         controller: passwordController,
                                         focusNode: _passwordFocus,
-                                        label: "Password",
+                                        label: "كلمة المرور",
                                         icon: Icons.lock_outline_rounded,
                                         obscureText: _obscurePassword,
                                         suffixIcon: GestureDetector(
@@ -285,13 +286,13 @@ class _RegisterScreenState extends State<RegisterScreen>
                                           ),
                                         ),
                                         validator: (v) => v!.length < 6
-                                            ? "Min 6 characters"
+                                            ? "كلمة المرور يجب أن لا تقل عن 6 أحرف"
                                             : null,
                                       ),
                                       const SizedBox(height: 22),
 
                                       _GlassPrimaryButton(
-                                        label: "Create account",
+                                        label: "إنشاء حساب جديد",
                                         isLoading: isLoading,
                                         onPressed: register,
                                       ),
@@ -313,17 +314,16 @@ class _RegisterScreenState extends State<RegisterScreen>
                               );
                             },
                             child: RichText(
-                              text: const TextSpan(
-                                text: "Already have an account? ",
-                                style: TextStyle(
+                              text: TextSpan(
+                                text: "لديك حساب بالفعل؟ ",
+                                style: GoogleFonts.amiri(
                                   color: Colors.white70,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
+                                  fontSize: 14,
                                 ),
                                 children: [
                                   TextSpan(
-                                    text: "Sign In",
-                                    style: TextStyle(
+                                    text: "تسجيل الدخول",
+                                    style: GoogleFonts.amiri(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w700,
                                     ),

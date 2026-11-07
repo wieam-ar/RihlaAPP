@@ -58,16 +58,24 @@ class _MonthScreenState extends State<MonthScreen> {
 
   void _prevMonth() {
     setState(() {
-      if (_month == 1) { _month = 12; _year--; }
-      else _month--;
+      if (_month == 1) {
+        _month = 12;
+        _year--;
+      } else {
+        _month--;
+      }
     });
     _loadData();
   }
 
   void _nextMonth() {
     setState(() {
-      if (_month == 12) { _month = 1; _year++; }
-      else _month++;
+      if (_month == 12) {
+        _month = 1;
+        _year++;
+      } else {
+        _month++;
+      }
     });
     _loadData();
   }

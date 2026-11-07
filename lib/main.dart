@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'core/services/crashlytics_service.dart';
 import 'data/servives/ads_service.dart';
@@ -11,15 +12,12 @@ import 'firebase_options.dart';
 
 void main() {
   runZonedGuarded<Future<void>>(() async {
-    // 1. Ensure Flutter binding is initialized before calling native channels
     WidgetsFlutterBinding.ensureInitialized();
 
-    // 2. Custom global error widget (prevents default white/grey screen in release mode)
     ErrorWidget.builder = (FlutterErrorDetails details) {
       return CustomErrorApp(errorDetails: details);
     };
 
-    // 3. STEP 1: Initialize Firebase Core first
     bool isFirebaseInitialized = false;
     try {
       await Firebase.initializeApp(
@@ -31,13 +29,11 @@ void main() {
       debugPrint('Firebase Core initialization failed: $e');
     }
 
-    // 4. STEP 2: Initialize Crashlytics ONLY AFTER Firebase Core successfully initializes
     if (isFirebaseInitialized) {
       await CrashlyticsService.instance.init();
       await CrashlyticsService.instance.log('App started cleanly');
     }
 
-    // 5. STEP 3: Setup Platform & Isolate uncaught error handler
     PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
       debugPrint('Uncaught Platform/Isolate error: $error');
       CrashlyticsService.instance.recordError(
@@ -46,10 +42,9 @@ void main() {
         reason: 'Uncaught Platform/Isolate Error',
         fatal: true,
       );
-      return true; // Marked as handled
+      return true;
     };
 
-    // 6. Initialize optional services (AdMob Ads) safely
     try {
       await AdsService.init();
       InterstitialAdManager.instance.preload();
@@ -62,7 +57,6 @@ void main() {
       );
     }
 
-    // 7. Configure System UI Overlay (Status & Nav bars)
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.white,
@@ -72,7 +66,6 @@ void main() {
       ),
     );
 
-    // 8. Launch Flutter UI
     runApp(const RihlaApp());
   }, (Object error, StackTrace stack) {
     debugPrint('Uncaught Zone Error: $error');
@@ -92,16 +85,32 @@ class RihlaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Rihla',
+      title: 'رحلة - Rihla',
+      // Force Arabic RTL default directionality throughout the entire application
+      builder: (context, child) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       theme: ThemeData(
-        scaffoldBackgroundColor: const Color.fromARGB(255, 255, 255, 255),
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF8F6F0),
+        primaryColor: const Color(0xFF1C5340),
+        fontFamily: GoogleFonts.amiri().fontFamily,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1C5340),
+          primary: const Color(0xFF1C5340),
+          secondary: const Color(0xFFC8974A),
+          surface: Colors.white,
+        ),
       ),
       home: const SplashScreen(),
     );
   }
 }
 
-/// Custom Fallback Screen replacing the blank white screen when a rendering error occurs.
+/// Custom Fallback Screen in Arabic when a rendering error occurs.
 class CustomErrorApp extends StatelessWidget {
   final FlutterErrorDetails errorDetails;
 
@@ -109,50 +118,53 @@ class CustomErrorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.error_outline_rounded,
-                    color: Colors.redAccent,
-                    size: 64,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Something Went Wrong',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: Colors.redAccent,
+                      size: 64,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'An unexpected error occurred. Our team has been notified.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
-                  if (kDebugMode) ...[
                     const SizedBox(height: 16),
-                    SingleChildScrollView(
-                      child: Text(
-                        errorDetails.exceptionAsString(),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.red,
-                        ),
+                    Text(
+                      'حدث خطأ غير متوقع',
+                      style: GoogleFonts.amiri(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'تم تسجيل المشكلة وسيتم معالجتها فوراً. نعتذر عن هذا الخلل.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.lato(fontSize: 14, color: Colors.grey),
+                    ),
+                    if (kDebugMode) ...[
+                      const SizedBox(height: 16),
+                      SingleChildScrollView(
+                        child: Text(
+                          errorDetails.exceptionAsString(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.red,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

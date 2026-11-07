@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:rihla/core/widgets/hero/hero_banner.dart';
-import 'package:rihla/core/widgets/hero/surah_card.dart';
 import 'package:rihla/data/models/surahmodel.dart';
 import 'package:rihla/data/servives/quran_service.dart';
+import 'package:rihla/features/islamic/screens/adhkar_screen.dart';
+import 'package:rihla/features/islamic/screens/islamic_favorites_screen.dart';
+import 'package:rihla/features/islamic/screens/islamic_hub_screen.dart';
+import 'package:rihla/features/islamic/screens/quran_audio_player_screen.dart';
+import 'package:rihla/features/islamic/screens/tasbih_screen.dart';
+import 'package:rihla/features/islamic/widgets/mini_audio_player_bar.dart';
 import 'package:rihla/features/quran/surah_read_screen.dart';
 import 'package:rihla/features/quran/juz_read_screen.dart';
 import 'dart:math' as math;
@@ -17,7 +21,7 @@ class _C {
   static const surface    = Color(0xFFFFFFFF);   // card bg
   static const surfaceAlt = Color(0xFFF0F7F4);   // slightly tinted
   static const green      = Color(0xFF2A9D72);   // emerald accent
-  static const greenDeep  = Color(0xFF1A7A55);
+  static const greenDeep  = Color(0xFF1C5340);
   static const gold       = Color(0xFFC8974A);   // warm gold
   static const goldLight  = Color(0xFFE8B96A);
   static const text       = Color(0xFF1A1A1A);   // dark text
@@ -53,20 +57,18 @@ class _QuranScreenState extends State<Quranscreen>
     _tabController = TabController(length: 2, vsync: this);
     _searchController.addListener(_handleSearch);
     _scrollController.addListener(() {
-      final show = _scrollController.offset > 220;
+      final show = _scrollController.offset > 320;
       if (show != _showStickySearch) setState(() => _showStickySearch = show);
     });
     _fetchSurahs();
-     SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.white, // top bar
-      statusBarIconBrightness: Brightness.dark, // icons black
-      
-      systemNavigationBarColor: Colors.white, // bottom bar
-      systemNavigationBarIconBrightness: Brightness.dark, // icons black
-    ),
-  );
-
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+    );
   }
 
   @override
@@ -113,7 +115,6 @@ class _QuranScreenState extends State<Quranscreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-      // light status bar icons
       body: Stack(
         children: [
           // Geometric background pattern
@@ -128,7 +129,9 @@ class _QuranScreenState extends State<Quranscreen>
                     physics: const BouncingScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(child: _buildHero()),
-                      SliverToBoxAdapter(child: const SizedBox(height: 24)),
+                      SliverToBoxAdapter(child: const SizedBox(height: 14)),
+                      SliverToBoxAdapter(child: _buildSpiritualQuickBar()),
+                      SliverToBoxAdapter(child: const SizedBox(height: 16)),
                       SliverToBoxAdapter(child: _buildTabs()),
                       SliverToBoxAdapter(child: const SizedBox(height: 16)),
                       SliverToBoxAdapter(child: _buildSearchBar()),
@@ -136,7 +139,7 @@ class _QuranScreenState extends State<Quranscreen>
                       SliverToBoxAdapter(child: _buildCountLabel()),
                       SliverToBoxAdapter(child: const SizedBox(height: 10)),
                       _buildSliverContent(),
-                      const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                      const SliverToBoxAdapter(child: SizedBox(height: 90)),
                     ],
                   ),
                 ),
@@ -152,130 +155,182 @@ class _QuranScreenState extends State<Quranscreen>
               right: 0,
               child: _StickySearchBar(controller: _searchController),
             ),
+
+          // Floating Persistent Audio Player Bar
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 10,
+            child: MiniAudioPlayerBar(),
+          ),
         ],
       ),
     );
   }
 
-  // ─── HEADER ──────────────────────────────
-  
   // ─── HERO ────────────────────────────────
   Widget _buildHero() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(
-            colors: [ Color(0xFF2D6A4F),  Color(0xFF2D6A4F),  Color(0xFF2D6A4F)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          border: Border.all(color: _C.greenDeep.withOpacity(0.6), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: _C.green.withOpacity(0.2),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            )
-          ],
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const IslamicHubScreen()),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Stack(
-            children: [
-              // Decorative Arabic calligraphy watermark
-              Positioned(
-                right: -10, top: -10,
-                child: Opacity(
-                  opacity: 0.07,
-                  child: Text(
-                    'القرآن\nالكريم',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.amiri(
-                      fontSize: 72,
-                      color: _C.gold,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              // Gold arc decoration
-              Positioned(
-                right: 20, bottom: -30,
-                child: Container(
-                  width: 120, height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: _C.gold.withOpacity(0.2),
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 36, bottom: -46,
-                child: Container(
-                  width: 120, height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: _C.gold.withOpacity(0.1),
-                      width: 1,
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: _C.gold.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color: _C.gold.withOpacity(0.4), width: 1),
-                      ),
-                      child: Text(
-                        '114 Surahs',
-                        style: GoogleFonts.lato(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: _C.goldLight,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Read the\nHoly Quran',
-                      style: GoogleFonts.amiri(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Explore all surahs with translations',
-                      style: GoogleFonts.lato(
-                        fontSize: 12,
-                        color: Colors.white.withOpacity(0.6),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              colors: [_C.greenDeep, _C.greenDeep, Color(0xFF2A9D72)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: _C.greenDeep.withOpacity(0.6), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: _C.green.withOpacity(0.2),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              )
             ],
           ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -10, top: -10,
+                  child: Opacity(
+                    opacity: 0.08,
+                    child: Text(
+                      'القرآن\nالكريم',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.amiri(
+                        fontSize: 72,
+                        color: _C.gold,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: _C.gold.withOpacity(0.18),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                    color: _C.gold.withOpacity(0.4), width: 1),
+                              ),
+                              child: Text(
+                                'المركز الروحي · Islamic Center',
+                                style: GoogleFonts.lato(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _C.goldLight,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'القرآن والأذكار والتسابيح',
+                              style: GoogleFonts.amiri(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'إجلال القرآن، التلاوات، الأذكار، والسبحة',
+                              style: GoogleFonts.lato(
+                                fontSize: 12,
+                                color: Colors.white.withOpacity(0.7),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.15),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.25),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+
+  // ─── SPIRITUAL QUICK ACCESS BAR ─────────
+  Widget _buildSpiritualQuickBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: _QuickChip(
+              title: 'السبحة الإلكترونية',
+              icon: Icons.fingerprint_rounded,
+              color: const Color(0xFF1C5340),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const TasbihScreen()),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _QuickChip(
+              title: 'الأذكار والأدعية',
+              icon: Icons.menu_book_rounded,
+              color: const Color(0xFF2A9D72),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AdhkarScreen()),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _QuickChip(
+              title: 'المفضلة',
+              icon: Icons.bookmark_rounded,
+              color: const Color(0xFFC8974A),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const IslamicFavoritesScreen()),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -295,7 +350,7 @@ class _QuranScreenState extends State<Quranscreen>
           controller: _tabController,
           indicator: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [ Color(0xFF2D6A4F),  Color(0xFF2D6A4F)],
+              colors: [_C.greenDeep, _C.green],
             ),
             borderRadius: BorderRadius.circular(13),
             boxShadow: [
@@ -316,8 +371,8 @@ class _QuranScreenState extends State<Quranscreen>
           dividerColor: Colors.transparent,
           padding: const EdgeInsets.all(4),
           tabs: const [
-            Tab(text: 'Surah'),
-            Tab(text: 'Juz'),
+            Tab(text: 'Surahs (السور)'),
+            Tab(text: 'Juz (الأجزاء)'),
           ],
         ),
       ),
@@ -336,12 +391,10 @@ class _QuranScreenState extends State<Quranscreen>
         ),
         child: TextField(
           controller: _searchController,
-          style: GoogleFonts.lato(
-              fontSize: 14, color: _C.text),
+          style: GoogleFonts.lato(fontSize: 14, color: _C.text),
           decoration: InputDecoration(
             hintText: 'Search by name, number or translation…',
-            hintStyle: GoogleFonts.lato(
-                fontSize: 13, color: _C.textMuted),
+            hintStyle: GoogleFonts.lato(fontSize: 13, color: _C.textMuted),
             prefixIcon: const Icon(Icons.search_rounded,
                 color: _C.textMuted, size: 20),
             suffixIcon: _searchController.text.isNotEmpty
@@ -416,8 +469,7 @@ class _QuranScreenState extends State<Quranscreen>
               const Text('⚠️', style: TextStyle(fontSize: 40)),
               const SizedBox(height: 12),
               Text(_error!,
-                  style: GoogleFonts.lato(
-                      fontSize: 14, color: _C.textMuted)),
+                  style: GoogleFonts.lato(fontSize: 14, color: _C.textMuted)),
               const SizedBox(height: 16),
               _GreenButton(
                 label: 'Retry',
@@ -460,12 +512,17 @@ class _QuranScreenState extends State<Quranscreen>
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final surah = _filteredSurahs[index];
-        return _SurahCardDark(
+        return _SurahCardItem(
           surah: surah,
           index: index,
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => SurahReadScreen(surah: surah)),
+          ),
+          onPlayAudio: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => QuranAudioPlayerScreen(surah: surah)),
           ),
         );
       },
@@ -494,185 +551,168 @@ class _QuranScreenState extends State<Quranscreen>
 }
 
 // ─────────────────────────────────────────
-//  DARK SURAH CARD
+//  QUICK CHIP
 // ─────────────────────────────────────────
-class _SurahCardDark extends StatefulWidget {
-  final Surah surah;
-  final int index;
+class _QuickChip extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
   final VoidCallback onTap;
 
-  const _SurahCardDark({
-    required this.surah,
-    required this.index,
+  const _QuickChip({
+    required this.title,
+    required this.icon,
+    required this.color,
     required this.onTap,
   });
 
   @override
-  State<_SurahCardDark> createState() => _SurahCardDarkState();
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withOpacity(0.2)),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(height: 4),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.amiri(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _SurahCardDarkState extends State<_SurahCardDark>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ac;
-  late final Animation<double> _opacity;
-  late final Animation<Offset> _slide;
-  bool _pressed = false;
+// ─────────────────────────────────────────
+//  SURAH CARD ITEM WITH AUDIO & READ ACTIONS
+// ─────────────────────────────────────────
+class _SurahCardItem extends StatelessWidget {
+  final Surah surah;
+  final int index;
+  final VoidCallback onTap;
+  final VoidCallback onPlayAudio;
 
-  @override
-  void initState() {
-    super.initState();
-    _ac = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
-    _opacity = Tween<double>(begin: 0, end: 1)
-        .animate(CurvedAnimation(parent: _ac, curve: Curves.easeOut));
-    _slide = Tween<Offset>(
-            begin: const Offset(0.05, 0), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _ac, curve: Curves.easeOut));
-
-    Future.delayed(Duration(milliseconds: (widget.index * 35).clamp(0, 500)),
-        () { if (mounted) _ac.forward(); });
-  }
-
-  @override
-  void dispose() {
-    _ac.dispose();
-    super.dispose();
-  }
+  const _SurahCardItem({
+    required this.surah,
+    required this.index,
+    required this.onTap,
+    required this.onPlayAudio,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isMeccan = widget.surah.revelationType.toLowerCase() == 'meccan';
+    final isMeccan = surah.revelationType.toLowerCase() == 'meccan';
 
-    return FadeTransition(
-      opacity: _opacity,
-      child: SlideTransition(
-        position: _slide,
-        child: GestureDetector(
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapUp: (_) { setState(() => _pressed = false); widget.onTap(); },
-          onTapCancel: () => setState(() => _pressed = false),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            transform: Matrix4.identity()
-              ..scale(_pressed ? 0.97 : 1.0),
-            transformAlignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _pressed ? _C.surfaceAlt : _C.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: _pressed
-                    ? _C.green.withOpacity(0.5)
-                    : _C.border,
-                width: 1,
-              ),
-              boxShadow: _pressed
-                  ? [BoxShadow(
-                      color: _C.green.withOpacity(0.12),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    )]
-                  : [],
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            child: Row(
-              children: [
-                // Number hexagon badge
-                _HexBadge(number: widget.surah.number),
-                const SizedBox(width: 14),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: _C.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _C.border),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            // Hexagon Badge
+            _HexBadge(number: surah.number),
+            const SizedBox(width: 12),
 
-                // Name info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            // Surah details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              widget.surah.englishName,
-                              style: GoogleFonts.lato(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: _C.text,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                      Flexible(
+                        child: Text(
+                          surah.englishName,
+                          style: GoogleFonts.lato(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: _C.text,
                           ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: isMeccan
-                                  ? const Color(0xFF3A2800)
-                                  : const Color(0xFF002A1A),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: isMeccan
-                                    ? _C.gold.withOpacity(0.4)
-                                    : _C.green.withOpacity(0.4),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Text(
-                              isMeccan ? 'Makkah' : 'Madinah',
-                              style: GoogleFonts.lato(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                                color: isMeccan ? _C.goldLight : _C.green,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ),
-                        ],
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${widget.surah.englishNameTranslation}  ·  ${widget.surah.numberOfAyahs} Ayahs',
-                        style: GoogleFonts.lato(
-                          fontSize: 11,
-                          color: _C.textMuted,
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isMeccan
+                              ? const Color(0xFFFFF7E6)
+                              : const Color(0xFFE6F7F0),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          isMeccan ? 'Makkah' : 'Madinah',
+                          style: GoogleFonts.lato(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: isMeccan ? _C.gold : _C.green,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-
-                // Arabic
-                Text(
-                  widget.surah.name,
-                  style: GoogleFonts.amiri(
-                    fontSize: 20,
-                    color: _C.gold,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 10),
-
-                // Arrow
-                Container(
-                  width: 28, height: 28,
-                  decoration: BoxDecoration(
-                    color: _pressed
-                        ? _C.green.withOpacity(0.15)
-                        : _C.bg,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: _pressed ? _C.green : _C.border,
-                      width: 1,
+                  const SizedBox(height: 3),
+                  Text(
+                    '${surah.englishNameTranslation}  ·  ${surah.numberOfAyahs} Ayahs',
+                    style: GoogleFonts.lato(
+                      fontSize: 11,
+                      color: _C.textMuted,
                     ),
                   ),
-                  child: Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 11,
-                    color: _pressed ? _C.green : _C.textMuted,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+
+            // Arabic Surah Name
+            Text(
+              surah.name,
+              style: GoogleFonts.amiri(
+                fontSize: 20,
+                color: _C.gold,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 8),
+
+            // Quick Audio Play Button
+            IconButton(
+              icon: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: _C.green.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  size: 18,
+                  color: _C.greenDeep,
+                ),
+              ),
+              onPressed: onPlayAudio,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+          ],
         ),
       ),
     );
@@ -831,7 +871,6 @@ class _GeometricPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
-    // Draw subtle star/geometric pattern in top right
     for (int i = 0; i < 5; i++) {
       final cx = size.width - 60.0;
       final cy = 120.0;
@@ -839,7 +878,6 @@ class _GeometricPainter extends CustomPainter {
       _drawStar(canvas, paint, cx, cy, r);
     }
 
-    // Small pattern bottom left
     final paint2 = Paint()
       ..color = const Color(0xFFC8974A).withOpacity(0.06)
       ..style = PaintingStyle.stroke
