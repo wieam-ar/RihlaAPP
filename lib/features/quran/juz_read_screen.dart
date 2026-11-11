@@ -78,6 +78,16 @@ class _JuzReadScreenState extends State<JuzReadScreen>
 
   String get _arabicName => _juzArabicNames[widget.juzNumber - 1];
 
+  String _toArabicDigits(int number) {
+    const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const arabic  = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    String str = number.toString();
+    for (int i = 0; i < english.length; i++) {
+      str = str.replaceAll(english[i], arabic[i]);
+    }
+    return str;
+  }
+
   /// All ayahs as one continuous flowing string with inline ayah markers
   String _buildFlowingText() {
     final buffer = StringBuffer();
@@ -95,7 +105,8 @@ class _JuzReadScreenState extends State<JuzReadScreen>
         lastSurah = surahName;
       }
 
-      buffer.write('$text \u06DD$number\u06DD ');
+      final arabicNum = _toArabicDigits(number);
+      buffer.write('$text ﴿$arabicNum﴾ ');
     }
     return buffer.toString().trim();
   }

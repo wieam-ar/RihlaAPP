@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,10 +19,16 @@ class SurahReadScreen extends StatefulWidget {
 
 class _SurahReadScreenState extends State<SurahReadScreen>
     with SingleTickerProviderStateMixin {
+  final ScrollController _scrollController = ScrollController();
   bool _isLoading = true;
   String? _error;
   List<dynamic> _ayahs = [];
   double _fontSize = 26;
+
+  // Auto-scroll variables (Task 9)
+  Timer? _autoScrollTimer;
+  bool _isAutoScrolling = false;
+  double _autoScrollSpeed = 1.0; // 0.5, 1.0, 2.0, 3.0
 
   late final AnimationController _fadeCtrl;
   late final Animation<double> _fadeAnim;
@@ -35,6 +42,12 @@ class _SurahReadScreenState extends State<SurahReadScreen>
     );
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeIn);
     _fetchAyahs();
+
+    // Restore saved scroll position (Task 3)
+    _restoreSavedProgress();
+
+    // Listen to scroll to persist progress
+    _scrollController.addListener(_onScrollChanged);
 
     // Save reading bookmark
     QuranBookmarksService.saveLastReadPosition(
@@ -54,8 +67,33 @@ class _SurahReadScreenState extends State<SurahReadScreen>
 
   @override
   void dispose() {
+    _autoScrollTimer?.cancel();
+    _scrollController.removeListener(_onScrollChanged);
+    _scrollController.dispose();
     _fadeCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _restoreSavedProgress() async {
+    final savedOffset =
+        await QuranBookmarksService.getSurahScrollOffset(widget.surah.number);
+    final savedSpeed = await QuranBookmarksService.getAutoScrollSpeed();
+
+    if (mounted) {
+      setState(() => _autoScrollSpeed = savedSpeed);
+      if (savedOffset > 0 && _scrollController.hasClients) {
+        _scrollController.jumpTo(savedOffset);
+      }
+    }
+  }
+
+  void _onScrollChanged() {
+    if (_scrollController.hasClients) {
+      QuranBookmarksService.saveSurahScrollOffset(
+        widget.surah.number,
+        _scrollController.offset,
+      );
+    }
   }
 
   Future<void> _fetchAyahs() async {
@@ -67,6 +105,17 @@ class _SurahReadScreenState extends State<SurahReadScreen>
         _isLoading = false;
       });
       _fadeCtrl.forward();
+
+      // Jump to saved position after ayahs load
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final savedOffset = await QuranBookmarksService.getSurahScrollOffset(
+            widget.surah.number);
+        if (savedOffset > 0 &&
+            _scrollController.hasClients &&
+            savedOffset <= _scrollController.position.maxScrollExtent) {
+          _scrollController.jumpTo(savedOffset);
+        }
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -76,12 +125,95 @@ class _SurahReadScreenState extends State<SurahReadScreen>
     }
   }
 
+  // ── AUTO-SCROLL CONTROL (Task 9) ─────────────────────────────────────────
+  void _toggleAutoScroll() {
+    if (_isAutoScrolling) {
+      _stopAutoScroll();
+    } else {
+      _startAutoScroll();
+    }
+  }
+
+  void _startAutoScroll() {
+    _autoScrollTimer?.cancel();
+    setState(() => _isAutoScrolling = true);
+
+    const interval = Duration(milliseconds: 50);
+    // pixels per step proportional to speed factor
+    final step = 1.2 * _autoScrollSpeed;
+
+    _autoScrollTimer = Timer.periodic(interval, (timer) {
+      if (!_scrollController.hasClients) return;
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      final current = _scrollController.offset;
+
+      if (current >= maxExtent) {
+        _stopAutoScroll();
+      } else {
+        _scrollController.jumpTo((current + step).clamp(0.0, maxExtent));
+      }
+    });
+  }
+
+  void _stopAutoScroll() {
+    _autoScrollTimer?.cancel();
+    if (mounted) setState(() => _isAutoScrolling = false);
+  }
+
+  void _showSpeedPicker() {
+    final speeds = [0.5, 1.0, 2.0, 3.0];
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'سرعة التمرير التلقائي (Auto-Scroll Speed)',
+          style: GoogleFonts.amiri(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF1C5340),
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: speeds.map((s) {
+            final isSel = _autoScrollSpeed == s;
+            return ListTile(
+              title: Text('${s}x', style: GoogleFonts.lato(fontWeight: FontWeight.w700)),
+              trailing: isSel ? const Icon(Icons.check_rounded, color: Color(0xFF2A9D72)) : null,
+              onTap: () async {
+                Navigator.pop(ctx);
+                setState(() => _autoScrollSpeed = s);
+                await QuranBookmarksService.saveAutoScrollSpeed(s);
+                if (_isAutoScrolling) {
+                  _startAutoScroll(); // restart with new speed
+                }
+              },
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  String _toArabicDigits(int number) {
+    const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const arabic  = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    String str = number.toString();
+    for (int i = 0; i < english.length; i++) {
+      str = str.replaceAll(english[i], arabic[i]);
+    }
+    return str;
+  }
+
   String _buildFlowingText() {
     final buffer = StringBuffer();
     for (final ayah in _ayahs) {
       final text = ayah['text'] as String;
       final number = ayah['numberInSurah'] as int;
-      buffer.write('$text \u06DD$number\u06DD ');
+      final arabicNum = _toArabicDigits(number);
+      buffer.write('$text ﴿$arabicNum﴾ ');
     }
     return buffer.toString().trim();
   }
@@ -103,7 +235,7 @@ class _SurahReadScreenState extends State<SurahReadScreen>
             ),
           ),
 
-          // Floating Audio Player
+          // Floating Persistent Audio Player Bar
           const Positioned(
             left: 0,
             right: 0,
@@ -126,6 +258,20 @@ class _SurahReadScreenState extends State<SurahReadScreen>
             onTap: () => Navigator.pop(context),
           ),
           const Spacer(),
+          // Auto-scroll Speed setting & toggle (Task 9)
+          _CircleBtn(
+            icon: _isAutoScrolling
+                ? Icons.pause_circle_filled_rounded
+                : Icons.arrow_downward_rounded,
+            color: _isAutoScrolling ? const Color(0xFF2A9D72) : const Color(0xFF4A4A4A),
+            onTap: _toggleAutoScroll,
+          ),
+          const SizedBox(width: 6),
+          _CircleBtn(
+            icon: Icons.speed_rounded,
+            onTap: _showSpeedPicker,
+          ),
+          const SizedBox(width: 6),
           _CircleBtn(
             icon: Icons.play_arrow_rounded,
             onTap: () => Navigator.push(
@@ -137,9 +283,29 @@ class _SurahReadScreenState extends State<SurahReadScreen>
           ),
           const SizedBox(width: 6),
           _CircleBtn(
-            icon: Icons.text_decrease_rounded,
-            onTap: () =>
-                setState(() => _fontSize = (_fontSize - 2).clamp(18, 42)),
+            icon: Icons.bookmark_add_rounded,
+            color: const Color(0xFFC4705F),
+            onTap: () async {
+              final offset = _scrollController.hasClients ? _scrollController.offset : 0.0;
+              await QuranBookmarksService.saveSurahScrollOffset(widget.surah.number, offset);
+              await QuranBookmarksService.saveLastReadPosition(
+                surahNumber: widget.surah.number,
+                surahName: widget.surah.name,
+              );
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'تم وضع علامة التوقف الحمراء عند موضع قراءتك 🔴',
+                      style: GoogleFonts.amiri(fontWeight: FontWeight.w700),
+                    ),
+                    backgroundColor: const Color(0xFFC4705F),
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                );
+              }
+            },
           ),
           const SizedBox(width: 6),
           _CircleBtn(
@@ -220,6 +386,32 @@ class _SurahReadScreenState extends State<SurahReadScreen>
             ),
 
           _DecorativeDivider(),
+          const SizedBox(height: 8),
+
+          // Red bookmark position indicator
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFC4705F).withOpacity(0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFC4705F).withOpacity(0.4)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.bookmark_rounded, color: Color(0xFFC4705F), size: 16),
+                const SizedBox(width: 6),
+                Text(
+                  'موضع التوقف عند القراءة محدد باللون الأحمر 🔴',
+                  style: GoogleFonts.amiri(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFC4705F),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 4),
         ],
       ),
@@ -291,6 +483,7 @@ class _SurahReadScreenState extends State<SurahReadScreen>
 
   Widget _buildMushafPage() {
     return SingleChildScrollView(
+      controller: _scrollController,
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(22, 16, 22, 100),
       child: Directionality(
@@ -377,15 +570,16 @@ class _MetaPill extends StatelessWidget {
 
 class _CircleBtn extends StatelessWidget {
   final IconData icon;
+  final Color? color;
   final VoidCallback onTap;
-  const _CircleBtn({required this.icon, required this.onTap});
+  const _CircleBtn({required this.icon, required this.onTap, this.color});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 40, height: 40,
+        width: 38, height: 38,
         decoration: BoxDecoration(
           color: Colors.white,
           shape: BoxShape.circle,
@@ -398,7 +592,7 @@ class _CircleBtn extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(icon, size: 16, color: const Color(0xFF4A4A4A)),
+        child: Icon(icon, size: 16, color: color ?? const Color(0xFF4A4A4A)),
       ),
     );
   }

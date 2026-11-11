@@ -118,16 +118,19 @@ class _RegisterScreenState extends State<RegisterScreen>
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // ── Full-bleed background photo, same recipe as onboarding.
-            Image.asset(
-              _kAuthBackground,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF13312A), _T.emerald],
+            // ── Full-bleed blurred background photo.
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Image.asset(
+                _kAuthBackground,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF13312A), _T.emerald],
+                    ),
                   ),
                 ),
               ),

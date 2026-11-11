@@ -23,7 +23,6 @@ class QuranAudioService extends ChangeNotifier {
   StreamSubscription? _stateSub;
   StreamSubscription? _completeSub;
 
-  // ── PREDEFINED RECITERS LIST ─────────────────────────────────────────────
   static const List<ReciterModel> availableReciters = [
     ReciterModel(
       id: 'alafasy',
@@ -173,10 +172,33 @@ class QuranAudioService extends ChangeNotifier {
       debugPrint('QuranAudioService playback error: $e');
       _state = _state.copyWith(
         status: AudioPlaybackStatus.error,
-        errorMessage: 'Unable to stream audio. Check internet connection.',
+        errorMessage: 'تعذر تشغيل التلاوة. يرجى التحقق من اتصال الإنترنت.',
       );
       notifyListeners();
     }
+  }
+
+  // ── NEXT & PREVIOUS SURAH ────────────────────────────────────────────────
+  Future<void> playNextSurah(List<Surah> allSurahs) async {
+    if (_state.currentSurah == null || allSurahs.isEmpty) return;
+    final currentNum = _state.currentSurah!.number;
+    final nextNum = currentNum >= 114 ? 1 : currentNum + 1;
+    final nextSurah = allSurahs.firstWhere(
+      (s) => s.number == nextNum,
+      orElse: () => allSurahs.first,
+    );
+    await playSurah(surah: nextSurah, reciter: _state.currentReciter);
+  }
+
+  Future<void> playPreviousSurah(List<Surah> allSurahs) async {
+    if (_state.currentSurah == null || allSurahs.isEmpty) return;
+    final currentNum = _state.currentSurah!.number;
+    final prevNum = currentNum <= 1 ? 114 : currentNum - 1;
+    final prevSurah = allSurahs.firstWhere(
+      (s) => s.number == prevNum,
+      orElse: () => allSurahs.first,
+    );
+    await playSurah(surah: prevSurah, reciter: _state.currentReciter);
   }
 
   // ── TOGGLE PLAY / PAUSE ─────────────────────────────────────────────────
@@ -190,35 +212,33 @@ class QuranAudioService extends ChangeNotifier {
     }
   }
 
-  // ── PAUSE / RESUME / STOP ───────────────────────────────────────────────
   Future<void> pause() async => await _audioPlayer.pause();
   Future<void> resume() async => await _audioPlayer.resume();
   Future<void> stop() async {
     await _audioPlayer.stop();
-    _state = _state.copyWith(
+    _state = QuranAudioState(
+      currentSurah: null,
+      currentReciter: _state.currentReciter,
       status: AudioPlaybackStatus.stopped,
       position: Duration.zero,
     );
     notifyListeners();
   }
 
-  // ── SEEK TO ─────────────────────────────────────────────────────────────
   Future<void> seek(Duration position) async {
     await _audioPlayer.seek(position);
   }
 
-  // ── SET PLAYBACK SPEED ──────────────────────────────────────────────────
   Future<void> setPlaybackSpeed(double speed) async {
     _state = _state.copyWith(playbackSpeed: speed);
     await _audioPlayer.setPlaybackRate(speed);
     notifyListeners();
   }
 
-  // ── SELECT RECITER ──────────────────────────────────────────────────────
   Future<void> selectReciter(ReciterModel reciter) async {
     _state = _state.copyWith(currentReciter: reciter);
     notifyListeners();
-    if (_state.currentSurah != null && _state.isPlaying) {
+    if (_state.currentSurah != null) {
       await playSurah(surah: _state.currentSurah!, reciter: reciter);
     }
   }

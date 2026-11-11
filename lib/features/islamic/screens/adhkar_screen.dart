@@ -22,6 +22,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   void initState() {
     super.initState();
     _searchController.addListener(_onSearchChanged);
+    AdhkarDataService.checkAndPerformDailyAdhkarReset().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override

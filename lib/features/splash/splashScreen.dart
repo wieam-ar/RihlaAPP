@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:rihla/features/auth/register/registerScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rihla/core/widgets/navigation/navigation.dart';
+import 'package:rihla/features/auth/login/loginScreen.dart';
 import 'package:rihla/features/onboarding/onboarding.dart';
 
 // ════════════════════════════════════════════════════════════
@@ -98,13 +100,19 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _checkOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
     final seenOnboarding = prefs.getBool('seenOnboarding') ?? false;
+    final currentUser = FirebaseAuth.instance.currentUser;
 
-    // Short, premium-length hold: entrance (1.6s) + a calm idle beat.
     _navTimer = Timer(const Duration(milliseconds: 2600), () {
       if (!mounted) return;
-      final next =
-      seenOnboarding ? const RegisterScreen() : const OnboardingScreen();
-      Navigator.pushReplacement(context, _softFade(next));
+      Widget nextScreen;
+      if (currentUser != null) {
+        nextScreen = const MainScreen();
+      } else if (seenOnboarding) {
+        nextScreen = const LoginScreen();
+      } else {
+        nextScreen = const OnboardingScreen();
+      }
+      Navigator.pushReplacement(context, _softFade(nextScreen));
     });
   }
 

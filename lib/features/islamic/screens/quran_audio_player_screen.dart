@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:rihla/data/models/surahmodel.dart';
+import 'package:rihla/data/servives/quran_service.dart';
 import 'package:rihla/features/islamic/models/quran_audio_model.dart';
 import 'package:rihla/features/islamic/models/reciter_model.dart';
 import 'package:rihla/features/islamic/services/quran_audio_service.dart';
@@ -18,6 +19,7 @@ class QuranAudioPlayerScreen extends StatefulWidget {
 
 class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
   late final QuranAudioService _audioService;
+  List<Surah> _allSurahs = [];
 
   @override
   void initState() {
@@ -25,10 +27,19 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
     _audioService = QuranAudioService();
     _audioService.addListener(_onAudioStateChanged);
 
+    _loadSurahs();
+
     // Auto-play if selecting a new Surah
     if (_audioService.state.currentSurah?.number != widget.surah.number) {
       _audioService.playSurah(surah: widget.surah);
     }
+  }
+
+  Future<void> _loadSurahs() async {
+    try {
+      final list = await QuranService.fetchSurahs();
+      if (mounted) setState(() => _allSurahs = list);
+    } catch (_) {}
   }
 
   @override
@@ -149,6 +160,7 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final state = _audioService.state;
+    final activeSurah = state.currentSurah ?? widget.surah;
     final reciter = state.currentReciter ?? QuranAudioService.availableReciters.first;
 
     return Scaffold(
@@ -185,18 +197,29 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               // Surah Visual Disc & Calligraphy Art
-              _buildArtDisc(),
+              _buildArtDisc(activeSurah),
 
               // Surah & Reciter Details
-              _buildMetaDetails(reciter),
+              _buildMetaDetails(activeSurah, reciter),
 
               // Audio Wave / Slider
               _buildSeekSlider(state),
 
-              // Player Controls
+              // Error banner if any
+              if (state.errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    state.errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.amiri(color: Colors.orangeAccent, fontSize: 13),
+                  ),
+                ),
+
+              // Player Controls (Previous, Play/Pause, Next) - Task 5
               _buildPlayerControls(state),
 
-              // Select Reciter Button
+              // Select Reciter Button - Task 6
               _buildReciterSelectorButton(reciter),
             ],
           ),
@@ -205,7 +228,7 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
     );
   }
 
-  Widget _buildArtDisc() {
+  Widget _buildArtDisc(Surah surah) {
     return Container(
       width: 200,
       height: 200,
@@ -233,7 +256,7 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              widget.surah.name,
+              surah.name,
               style: GoogleFonts.amiri(
                 fontSize: 36,
                 fontWeight: FontWeight.w700,
@@ -248,7 +271,7 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                'Surah ${widget.surah.number}',
+                'Surah ${surah.number}',
                 style: GoogleFonts.lato(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -262,11 +285,11 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
     );
   }
 
-  Widget _buildMetaDetails(ReciterModel reciter) {
+  Widget _buildMetaDetails(Surah surah, ReciterModel reciter) {
     return Column(
       children: [
         Text(
-          'سورة ${widget.surah.name}',
+          'سورة ${surah.name}',
           style: GoogleFonts.amiri(
             fontSize: 28,
             fontWeight: FontWeight.w700,
@@ -275,7 +298,7 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          '${widget.surah.englishName} · "${widget.surah.englishNameTranslation}"',
+          '${surah.englishName} · "${surah.englishNameTranslation}"',
           style: GoogleFonts.lato(
             fontSize: 13,
             color: Colors.white.withOpacity(0.7),
@@ -356,13 +379,12 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
+        // Previous Surah Button (Task 5)
         IconButton(
-          icon: Icon(
-            Icons.speed_rounded,
-            color: Colors.white.withOpacity(0.7),
-            size: 24,
-          ),
-          onPressed: _showSpeedPicker,
+          icon: const Icon(Icons.skip_previous_rounded,
+              color: Colors.white, size: 32),
+          onPressed: () => _audioService.playPreviousSurah(_allSurahs),
+          tooltip: 'السورة السابقة',
         ),
 
         // Big Play / Pause Button
@@ -406,13 +428,12 @@ class _QuranAudioPlayerScreenState extends State<QuranAudioPlayerScreen> {
                 ),
               ),
 
+        // Next Surah Button (Task 5)
         IconButton(
-          icon: Icon(
-            Icons.stop_rounded,
-            color: Colors.white.withOpacity(0.7),
-            size: 26,
-          ),
-          onPressed: () => _audioService.stop(),
+          icon: const Icon(Icons.skip_next_rounded,
+              color: Colors.white, size: 32),
+          onPressed: () => _audioService.playNextSurah(_allSurahs),
+          tooltip: 'السورة التالية',
         ),
       ],
     );

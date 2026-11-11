@@ -1,6 +1,23 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rihla/features/islamic/models/dhikr_model.dart';
 
 class AdhkarDataService {
+  static const String _keyLastAdhkarResetDate = 'adhkar_last_reset_date';
+
+  /// Automatic daily reset for morning and daily Adhkar progress (Task 4)
+  static Future<void> checkAndPerformDailyAdhkarReset() async {
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now();
+    final todayStr = '${now.year}-${now.month}-${now.day}';
+    final lastReset = prefs.getString(_keyLastAdhkarResetDate);
+
+    if (lastReset != todayStr) {
+      for (final dhikr in _allAdhkar) {
+        dhikr.currentCount = 0;
+      }
+      await prefs.setString(_keyLastAdhkarResetDate, todayStr);
+    }
+  }
   static const List<DhikrCategory> categories = [
     // ── 1. أذكار اليوم والليلة
     DhikrCategory(

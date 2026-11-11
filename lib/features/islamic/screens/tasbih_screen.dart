@@ -53,16 +53,48 @@ class _TasbihScreenState extends State<TasbihScreen> {
     });
 
     TasbihStorageService.recordCountIncrement(amount: 1);
-    TasbihStorageService.saveCurrentSession(
-      count: _count,
-      target: _target,
-      presetId: _selectedPreset.id,
+
+    if (_count >= _target) {
+      HapticFeedback.heavyImpact();
+      _autoAdvanceToNextPreset();
+    } else {
+      TasbihStorageService.saveCurrentSession(
+        count: _count,
+        target: _target,
+        presetId: _selectedPreset.id,
+      );
+    }
+  }
+
+  void _autoAdvanceToNextPreset() {
+    final currentIndex = _presets.indexWhere((p) => p.id == _selectedPreset.id);
+    final nextIndex = (currentIndex + 1) % _presets.length;
+    final nextPreset = _presets[nextIndex];
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'تقبّل الله! أتممت ${_selectedPreset.arabicText} ($_target). الانتقال للذكر التالي: ${nextPreset.arabicText}',
+          style: GoogleFonts.amiri(fontWeight: FontWeight.w700),
+        ),
+        backgroundColor: const Color(0xFF1C5340),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        duration: const Duration(seconds: 3),
+      ),
     );
 
-    if (_count == _target) {
-      HapticFeedback.heavyImpact();
-      _showCompletionDialog();
-    }
+    setState(() {
+      _selectedPreset = nextPreset;
+      _target = nextPreset.defaultTarget;
+      _count = 0;
+    });
+
+    TasbihStorageService.saveCurrentSession(
+      count: 0,
+      target: _target,
+      presetId: nextPreset.id,
+    );
   }
 
   void _resetCounter() {
@@ -111,63 +143,6 @@ class _TasbihScreenState extends State<TasbihScreen> {
                 style: TextStyle(color: Colors.white)),
           ),
         ],
-      ),
-    );
-  }
-
-  void _showCompletionDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                color: Color(0xFF2A9D72),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.stars_rounded,
-                  color: Colors.white, size: 36),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'تقبّل الله منك!',
-              style: GoogleFonts.amiri(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1C5340),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'لقد أتممت القارئ المطلوب ($_target تكرار) من ${_selectedPreset.arabicText}',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.lato(
-                fontSize: 14,
-                color: const Color(0xFF5A6B65),
-              ),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1C5340),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 24, vertical: 12),
-              ),
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('متابعة التسبيح',
-                  style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
       ),
     );
   }

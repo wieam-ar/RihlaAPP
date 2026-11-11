@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:rihla/data/models/category.dart';
-import 'package:rihla/data/models/surahmodel.dart';
 import 'package:rihla/data/servives/quran_service.dart';
 import 'package:rihla/features/islamic/models/dhikr_model.dart';
 import 'package:rihla/features/islamic/screens/adhkar_detail_screen.dart';
@@ -280,6 +279,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── SECTION B: DAILY SPIRITUAL PROGRESS ──────────────────────────────────
   Widget _buildSpiritualProgressSection() {
+    final morningList = AdhkarDataService.getAdhkarByCategory('morning');
+    final completedMorning = morningList.where((i) => i.isCompleted).length;
+    final totalMorning = morningList.length;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -321,7 +324,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: _ProgressTile(
                   icon: Icons.wb_sunny_rounded,
                   title: 'أذكار الصباح',
-                  value: 'مكتملة ✓',
+                  value: '$completedMorning / $totalMorning ذِكْر',
                   color: const Color(0xFFC8974A),
                 ),
               ),

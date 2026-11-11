@@ -1,13 +1,12 @@
-import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class QuranBookmarksService {
   static const String _keyFavoriteDhikrs = 'islamic_fav_dhikrs';
-  static const String _keyBookmarkedSurahs = 'islamic_bookmarked_surahs';
   static const String _keyFavoriteReciters = 'islamic_fav_reciters';
   static const String _keyLastReadSurah = 'quran_last_read_surah_num';
   static const String _keyLastReadAyah = 'quran_last_read_ayah_num';
+  static const String _keyScrollOffsetPrefix = 'quran_scroll_offset_';
+  static const String _keyAutoScrollSpeed = 'quran_autoscroll_speed';
 
   // ── FAVORITE DHIKRS ─────────────────────────────────────────────────────
   static Future<List<String>> getFavoriteDhikrIds() async {
@@ -50,6 +49,28 @@ class QuranBookmarksService {
       'ayahNumber': prefs.getInt(_keyLastReadAyah) ?? 1,
       'surahName': prefs.getString('quran_last_read_surah_name') ?? 'الفاتحة',
     };
+  }
+
+  // ── SURAH SCROLL OFFSET PROGRESS (Task 3) ──────────────────────────────
+  static Future<void> saveSurahScrollOffset(int surahNumber, double offset) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('$_keyScrollOffsetPrefix$surahNumber', offset);
+  }
+
+  static Future<double> getSurahScrollOffset(int surahNumber) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getDouble('$_keyScrollOffsetPrefix$surahNumber') ?? 0.0;
+  }
+
+  // ── AUTO-SCROLL SPEED SETTING (Task 9) ──────────────────────────────────
+  static Future<void> saveAutoScrollSpeed(double speed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_keyAutoScrollSpeed, speed);
+  }
+
+  static Future<double> getAutoScrollSpeed() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getDouble(_keyAutoScrollSpeed) ?? 1.0;
   }
 
   // ── FAVORITE RECITERS ───────────────────────────────────────────────────
