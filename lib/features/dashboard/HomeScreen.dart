@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:rihla/data/models/category.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/data/servives/quran_service.dart';
 import 'package:rihla/features/islamic/models/dhikr_model.dart';
 import 'package:rihla/features/islamic/screens/adhkar_detail_screen.dart';
@@ -103,6 +104,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildSectionTitle('الخدمات الإسلامية الرئيسية', 'Main Spiritual Features'),
                     const SizedBox(height: 12),
                     _buildQuickAccessGrid(),
+
+                    const SizedBox(height: 24),
+
+                    // SECTION C2 — NATIVE AD (blends with the design)
+                    const NativeAdWidget(),
 
                     const SizedBox(height: 24),
 

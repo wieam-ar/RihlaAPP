@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:rihla/data/models/surahmodel.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/data/servives/quran_service.dart';
 import 'package:rihla/features/islamic/screens/adhkar_screen.dart';
 import 'package:rihla/features/islamic/screens/islamic_favorites_screen.dart';
@@ -505,13 +506,19 @@ class _QuranScreenState extends State<Quranscreen>
             style: GoogleFonts.lato(color: _C.textMuted)),
       );
     }
+    // +1 slot reserved for an in-feed native ad after the 10th surah.
+    final hasAdSlot = _filteredSurahs.length > 10;
+    final itemCount = _filteredSurahs.length + (hasAdSlot ? 1 : 0);
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       physics: const BouncingScrollPhysics(),
-      itemCount: _filteredSurahs.length,
+      itemCount: itemCount,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
-        final surah = _filteredSurahs[index];
+        if (hasAdSlot && index == 10) {
+          return const NativeAdWidget();
+        }
+        final surah = _filteredSurahs[hasAdSlot && index > 10 ? index - 1 : index];
         return _SurahCardItem(
           surah: surah,
           index: index,
@@ -530,13 +537,19 @@ class _QuranScreenState extends State<Quranscreen>
   }
 
   Widget _buildJuzList() {
+    // +1 slot reserved for an in-feed native ad after the 10th juz.
+    const hasAdSlot = true;
+    const itemCount = 30 + 1;
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       physics: const BouncingScrollPhysics(),
-      itemCount: 30,
+      itemCount: itemCount,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
-        final number = index + 1;
+        if (hasAdSlot && index == 10) {
+          return const NativeAdWidget();
+        }
+        final number = hasAdSlot && index > 10 ? index - 1 : index + 1;
         return _JuzCardDark(
           number: number,
           onTap: () => Navigator.push(

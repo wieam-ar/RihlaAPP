@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:rihla/data/models/surahmodel.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/data/servives/quran_service.dart';
 import 'package:rihla/features/islamic/screens/quran_audio_player_screen.dart';
 import 'package:rihla/features/islamic/services/quran_bookmarks_service.dart';
@@ -223,6 +224,7 @@ class _SurahReadScreenState extends State<SurahReadScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: const SafeArea(child: AdaptiveBannerAdWidget()),
       body: Stack(
         children: [
           SafeArea(

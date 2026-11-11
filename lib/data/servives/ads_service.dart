@@ -1,96 +1,117 @@
-// ════════════════════════════════════════════════════════════
-//  ads_service.dart — AdMob integration (Banner + Interstitial)
-//  Rihla App
-// ════════════════════════════════════════════════════════════
-//
-// SETUP CHECKLIST:
-// 1. pubspec.yaml -> dependencies:
-//      google_mobile_ads: ^9.1.0
-//
-// 2. android/app/src/main/AndroidManifest.xml, inside <application>:
-//      <meta-data
-//          android:name="com.google.android.gms.ads.APPLICATION_ID"
-//          android:value="ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY"/>
-//
-// 3. main.dart:
-//      void main() async {
-//        WidgetsFlutterBinding.ensureInitialized();
-//        await AdsService.init(); // handles kIsWeb internally, safe to always call
-//        runApp(const MyApp());
-//      }
-//
-// 4. Replace the TEST ids below with your real ad unit ids
-//    ONLY once you're ready for production (keep test ids during dev,
-//    or Google can flag/ban your account for invalid traffic).
-//
-// NOTE: this file is safe to run on Flutter Web — every Platform.isX
-// check is guarded by kIsWeb first, since dart:io Platform throws
-// "Unsupported operation" on web. On web, ads simply don't render.
-
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+// ════════════════════════════════════════════════════════════
+//  AD UNIT IDS
+// ════════════════════════════════════════════════════════════
 abstract final class AdIds {
   // Google's official TEST ad unit ids — safe to use during development.
   static const _testBannerAndroid = 'ca-app-pub-3940256099942544/6300978111';
   static const _testBannerIOS = 'ca-app-pub-3940256099942544/2934735716';
+  static const _testAdaptiveBannerAndroid =
+      'ca-app-pub-3940256099942544/9214589741';
+  static const _testAdaptiveBannerIOS =
+      'ca-app-pub-3940256099942544/2435281174';
   static const _testInterstitialAndroid =
       'ca-app-pub-3940256099942544/1033173712';
   static const _testInterstitialIOS =
       'ca-app-pub-3940256099942544/4411468910';
+  static const _testNativeAndroid = 'ca-app-pub-3940256099942544/2247696110';
+  static const _testNativeIOS = 'ca-app-pub-3940256099942544/3986624511';
+  static const _testRewardedAndroid =
+      'ca-app-pub-3940256099942544/5224354917';
+  static const _testRewardedIOS = 'ca-app-pub-3940256099942544/1712485313';
+  static const _testAppOpenAndroid = 'ca-app-pub-3940256099942544/9257395921';
+  static const _testAppOpenIOS = 'ca-app-pub-3940256099942544/5575463023';
 
   // Real Rihla App ad unit ids (from AdMob console).
   static const _prodBannerAndroid = 'ca-app-pub-8179313379582779/2350853163';
-  // TODO: you haven't created an iOS banner unit yet — add it in AdMob
-  // (Apps > Add app > iOS) then paste it here if you ship on iOS.
-  static const _prodBannerIOS = 'ca-app-pub-XXXXXXXXXXXXXXXX/BBBBBBBBBB';
-  // TODO: create an Interstitial ad unit in AdMob (same app) and paste it
-  // here — keep the test id until you do, or real ads won't load.
+  static const _prodAdaptiveBannerAndroid =
+      'ca-app-pub-XXXXXXXXXXXXXXXX/AAAAAAAAAA';
   static const _prodInterstitialAndroid =
       'ca-app-pub-XXXXXXXXXXXXXXXX/CCCCCCCCCC';
-  static const _prodInterstitialIOS =
-      'ca-app-pub-XXXXXXXXXXXXXXXX/DDDDDDDDDD';
+  static const _prodNativeAndroid = 'ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN';
+  static const _prodRewardedAndroid = 'ca-app-pub-XXXXXXXXXXXXXXXX/RRRRRRRRRR';
+  static const _prodAppOpenAndroid = 'ca-app-pub-XXXXXXXXXXXXXXXX/PPPPPPPPPP';
 
-  // Flip this to true only for release builds — and only once every
-  // TODO id above is replaced with a real one.
+  static const _prodBannerIOS = 'ca-app-pub-XXXXXXXXXXXXXXXX/BBBBBBBBBB';
+  static const _prodAdaptiveBannerIOS = 'ca-app-pub-XXXXXXXXXXXXXXXX/EEEEEEEEEE';
+  static const _prodInterstitialIOS = 'ca-app-pub-XXXXXXXXXXXXXXXX/DDDDDDDDDD';
+  static const _prodNativeIOS = 'ca-app-pub-XXXXXXXXXXXXXXXX/FFFFFFFFFFFF';
+  static const _prodRewardedIOS = 'ca-app-pub-XXXXXXXXXXXXXXXX/GGGGGGGGGG';
+  static const _prodAppOpenIOS = 'ca-app-pub-XXXXXXXXXXXXXXXX/HHHHHHHHHH';
+
+  /// Flip to true ONLY after adding the real production ids above,
+  /// and after AdMob account review/approval.
   static const bool useRealAds = false;
 
-  static String get banner {
+  static String _pick({
+    required String androidTest,
+    required String iosTest,
+    required String androidProd,
+    required String iosProd,
+  }) {
     if (kIsWeb) return '';
-    if (Platform.isAndroid) {
-      return useRealAds ? _prodBannerAndroid : _testBannerAndroid;
-    }
-    if (Platform.isIOS) {
-      return useRealAds ? _prodBannerIOS : _testBannerIOS;
-    }
+    if (Platform.isAndroid) return useRealAds ? androidProd : androidTest;
+    if (Platform.isIOS) return useRealAds ? iosProd : iosTest;
     return '';
   }
 
-  static String get interstitial {
-    if (kIsWeb) return '';
-    if (Platform.isAndroid) {
-      return useRealAds ? _prodInterstitialAndroid : _testInterstitialAndroid;
-    }
-    if (Platform.isIOS) {
-      return useRealAds ? _prodInterstitialIOS : _testInterstitialIOS;
-    }
-    return '';
-  }
+  static String get banner => _pick(
+        androidTest: _testBannerAndroid,
+        iosTest: _testBannerIOS,
+        androidProd: _prodBannerAndroid,
+        iosProd: _prodBannerIOS,
+      );
+
+  static String get adaptiveBanner => _pick(
+        androidTest: _testAdaptiveBannerAndroid,
+        iosTest: _testAdaptiveBannerIOS,
+        androidProd: _prodAdaptiveBannerAndroid,
+        iosProd: _prodAdaptiveBannerIOS,
+      );
+
+  static String get interstitial => _pick(
+        androidTest: _testInterstitialAndroid,
+        iosTest: _testInterstitialIOS,
+        androidProd: _prodInterstitialAndroid,
+        iosProd: _prodInterstitialIOS,
+      );
+
+  static String get native => _pick(
+        androidTest: _testNativeAndroid,
+        iosTest: _testNativeIOS,
+        androidProd: _prodNativeAndroid,
+        iosProd: _prodNativeIOS,
+      );
+
+  static String get rewarded => _pick(
+        androidTest: _testRewardedAndroid,
+        iosTest: _testRewardedIOS,
+        androidProd: _prodRewardedAndroid,
+        iosProd: _prodRewardedIOS,
+      );
+
+  static String get appOpen => _pick(
+        androidTest: _testAppOpenAndroid,
+        iosTest: _testAppOpenIOS,
+        androidProd: _prodAppOpenAndroid,
+        iosProd: _prodAppOpenIOS,
+      );
 }
 
 // ════════════════════════════════════════════════════════════
-//  ADS SERVICE — one-time SDK init, safe on web/Android/iOS
+//  CORE SERVICE
 // ════════════════════════════════════════════════════════════
 class AdsService {
   AdsService._();
 
   static bool _initialized = false;
 
-  /// Call once in main(), after WidgetsFlutterBinding.ensureInitialized().
-  /// No-op on web.
   static Future<void> init() async {
     if (kIsWeb) return;
     if (_initialized) return;
@@ -103,7 +124,54 @@ class AdsService {
 }
 
 // ════════════════════════════════════════════════════════════
-//  BANNER — reusable widget, drop it anywhere (e.g. bottom of Scaffold)
+//  ADS-FREE MODE (unlocked via rewarded ad)
+// ════════════════════════════════════════════════════════════
+/// Users can watch a rewarded ad to remove ads for a few hours.
+/// This keeps users happy (retention) while monetising them anyway,
+/// because rewarded ads have the highest eCPM of all formats.
+class AdsFreeManager {
+  AdsFreeManager._();
+  static final AdsFreeManager instance = AdsFreeManager._();
+
+  static const _prefsKey = 'ads_free_until_ms';
+
+  int _untilMs = 0;
+
+  bool get isActive =>
+      _untilMs > DateTime.now().millisecondsSinceEpoch;
+
+  DateTime? get until =>
+      _untilMs <= 0 ? null : DateTime.fromMillisecondsSinceEpoch(_untilMs);
+
+  Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _untilMs = prefs.getInt(_prefsKey) ?? 0;
+    } catch (_) {
+      _untilMs = 0;
+    }
+  }
+
+  Future<void> grantHours(int hours) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final base = _untilMs > now ? _untilMs : now;
+    _untilMs = base + hours * 60 * 60 * 1000;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_prefsKey, _untilMs);
+    } catch (_) {}
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  FULL-SCREEN AD GUARD (prevents two full-screen ads overlapping)
+// ════════════════════════════════════════════════════════════
+class _FullScreenAdGuard {
+  static bool showing = false;
+}
+
+// ════════════════════════════════════════════════════════════
+//  BANNER AD (classic 320x50)
 // ════════════════════════════════════════════════════════════
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({super.key});
@@ -119,7 +187,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   @override
   void initState() {
     super.initState();
-    if (AdsService.isSupported) {
+    if (AdsService.isSupported && !AdsFreeManager.instance.isActive) {
       _loadAd();
     }
   }
@@ -156,9 +224,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // No ads on web, or before the ad has loaded — but still reserve
-    // the space so nothing jumps once it loads (mobile only).
-    if (!AdsService.isSupported) {
+    if (!AdsService.isSupported || AdsFreeManager.instance.isActive) {
       return const SizedBox.shrink();
     }
     if (!_isLoaded || _bannerAd == null) {
@@ -174,7 +240,184 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 }
 
 // ════════════════════════════════════════════════════════════
-//  INTERSTITIAL — show only at natural breaks (e.g. every N navigations)
+//  ANCHORED ADAPTIVE BANNER (full-width, Google-optimised height,
+//  higher CTR + revenue than the fixed 320x50 banner)
+// ════════════════════════════════════════════════════════════
+class AdaptiveBannerAdWidget extends StatefulWidget {
+  const AdaptiveBannerAdWidget({super.key});
+
+  @override
+  State<AdaptiveBannerAdWidget> createState() => _AdaptiveBannerAdWidgetState();
+}
+
+class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
+  BannerAd? _bannerAd;
+  bool _isLoaded = false;
+  double _height = 50;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AdsService.isSupported && !AdsFreeManager.instance.isActive) {
+      _loadAd();
+    }
+  }
+
+  Future<void> _loadAd() async {
+    final adUnitId = AdIds.adaptiveBanner;
+    if (adUnitId.isEmpty) return;
+
+    // Screen width in logical pixels.
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    final width = (view.physicalSize.width / view.devicePixelRatio).truncate();
+
+    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
+    if (size == null) return;
+    if (!mounted) return;
+
+    final ad = BannerAd(
+      adUnitId: adUnitId,
+      size: size,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
+          setState(() {
+            _bannerAd = ad as BannerAd;
+            _height = _bannerAd!.size.height.toDouble();
+            _isLoaded = true;
+          });
+        },
+        onAdFailedToLoad: (ad, error) {
+          debugPrint('AdaptiveBanner failed to load: $error');
+          ad.dispose();
+        },
+      ),
+    );
+    _bannerAd = ad;
+    await ad.load();
+  }
+
+  @override
+  void dispose() {
+    _bannerAd?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AdsService.isSupported || AdsFreeManager.instance.isActive) {
+      return const SizedBox.shrink();
+    }
+    if (!_isLoaded || _bannerAd == null) {
+      return const SizedBox(height: 50);
+    }
+    return Container(
+      alignment: Alignment.center,
+      width: _bannerAd!.size.width.toDouble(),
+      height: _height,
+      child: AdWidget(ad: _bannerAd!),
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  NATIVE AD (blends into the UI — highest engagement & eCPM)
+// ════════════════════════════════════════════════════════════
+class NativeAdWidget extends StatefulWidget {
+  const NativeAdWidget({super.key, this.templateType = TemplateType.small});
+
+  final TemplateType templateType;
+
+  @override
+  State<NativeAdWidget> createState() => _NativeAdWidgetState();
+}
+
+class _NativeAdWidgetState extends State<NativeAdWidget> {
+  NativeAd? _nativeAd;
+  bool _isLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AdsService.isSupported && !AdsFreeManager.instance.isActive) {
+      _loadAd();
+    }
+  }
+
+  void _loadAd() {
+    final adUnitId = AdIds.native;
+    if (adUnitId.isEmpty) return;
+
+    _nativeAd = NativeAd(
+      adUnitId: adUnitId,
+      request: const AdRequest(),
+      listener: NativeAdListener(
+        onAdLoaded: (ad) {
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
+          setState(() => _isLoaded = true);
+        },
+        onAdFailedToLoad: (ad, error) {
+          debugPrint('NativeAd failed to load: $error');
+          ad.dispose();
+        },
+      ),
+      nativeTemplateStyle: NativeTemplateStyle(
+        templateType: widget.templateType,
+        mainBackgroundColor: const Color(0xFFFFFFFF),
+        cornerRadius: 16.0,
+        primaryTextStyle: NativeTemplateTextStyle(
+          size: 16,
+          textColor: const Color(0xFF1A1A1A),
+          backgroundColor: Colors.transparent,
+          style: NativeTemplateFontStyle.bold,
+        ),
+        secondaryTextStyle: NativeTemplateTextStyle(
+          size: 12,
+          textColor: const Color(0xFF5A6B65),
+          backgroundColor: Colors.transparent,
+        ),
+        callToActionTextStyle: NativeTemplateTextStyle(
+          size: 14,
+          textColor: Colors.white,
+          backgroundColor: const Color(0xFF1C5340),
+          style: NativeTemplateFontStyle.bold,
+        ),
+      ),
+    )..load();
+  }
+
+  @override
+  void dispose() {
+    _nativeAd?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AdsService.isSupported || AdsFreeManager.instance.isActive) {
+      return const SizedBox.shrink();
+    }
+    final height = widget.templateType == TemplateType.medium ? 335.0 : 100.0;
+    if (!_isLoaded || _nativeAd == null) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      height: height,
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: AdWidget(ad: _nativeAd!),
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  INTERSTITIAL (Full Page Ads) - Frequency increased for ToDo & Pomodoro
 // ════════════════════════════════════════════════════════════
 class InterstitialAdManager {
   InterstitialAdManager._();
@@ -182,53 +425,209 @@ class InterstitialAdManager {
 
   InterstitialAd? _ad;
   int _navigationCount = 0;
+  bool _isLoading = false;
 
-  /// How many "natural break" navigations between each ad shown.
-  static const int showEveryNTimes = 4;
+  /// Trigger ad frequently on user interactions
+  static const int showEveryNTimes = 2;
 
   void preload() {
-    if (!AdsService.isSupported) return; // no-op on web / unsupported
+    if (!AdsService.isSupported || _isLoading || _ad != null) return;
     final adUnitId = AdIds.interstitial;
     if (adUnitId.isEmpty) return;
+    _isLoading = true;
 
     InterstitialAd.load(
       adUnitId: adUnitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) => _ad = ad,
+        onAdLoaded: (ad) {
+          _ad = ad;
+          _isLoading = false;
+        },
         onAdFailedToLoad: (error) {
           debugPrint('InterstitialAd failed to load: $error');
           _ad = null;
+          _isLoading = false;
         },
       ),
     );
   }
 
-  /// Call this at a natural transition point (e.g. leaving MonthScreen
-  /// after a category is completed). Shows the ad only every
-  /// [showEveryNTimes] calls, so it never feels intrusive.
+  void showNow() {
+    if (!AdsService.isSupported || AdsFreeManager.instance.isActive) return;
+    if (_FullScreenAdGuard.showing) return;
+    final ad = _ad;
+    if (ad == null) {
+      preload();
+      return;
+    }
+
+    _FullScreenAdGuard.showing = true;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _ad = null;
+        _FullScreenAdGuard.showing = false;
+        preload();
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        _ad = null;
+        _FullScreenAdGuard.showing = false;
+        preload();
+      },
+    );
+    ad.show();
+  }
+
   void maybeShow() {
-    if (!AdsService.isSupported) return; // no-op on web / unsupported
+    if (!AdsService.isSupported || AdsFreeManager.instance.isActive) return;
 
     _navigationCount++;
     if (_navigationCount < showEveryNTimes) return;
     _navigationCount = 0;
 
+    showNow();
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  GLOBAL ROUTE OBSERVER — shows an interstitial automatically
+//  every N screen navigations, without touching every screen.
+// ════════════════════════════════════════════════════════════
+class AdsRouteObserver extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    // previousRoute == null → the very first route (Splash). Skip it.
+    if (previousRoute == null) return;
+    InterstitialAdManager.instance.maybeShow();
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  REWARDED AD (highest eCPM — user watches, gets reward)
+//  Used to unlock "ads-free mode" for a few hours.
+// ════════════════════════════════════════════════════════════
+class RewardedAdManager {
+  RewardedAdManager._();
+  static final RewardedAdManager instance = RewardedAdManager._();
+
+  RewardedAd? _ad;
+  bool _isLoading = false;
+
+  bool get isReady => _ad != null;
+
+  void preload() {
+    if (!AdsService.isSupported || _isLoading || _ad != null) return;
+    final adUnitId = AdIds.rewarded;
+    if (adUnitId.isEmpty) return;
+    _isLoading = true;
+
+    RewardedAd.load(
+      adUnitId: adUnitId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          _ad = ad;
+          _isLoading = false;
+        },
+        onAdFailedToLoad: (error) {
+          debugPrint('RewardedAd failed to load: $error');
+          _ad = null;
+          _isLoading = false;
+        },
+      ),
+    );
+  }
+
+  void show({required void Function() onUserEarnedReward}) {
+    if (!AdsService.isSupported || AdsFreeManager.instance.isActive) return;
     final ad = _ad;
     if (ad == null) {
-      preload(); // wasn't ready, try again for next time
+      preload();
       return;
     }
 
+    _FullScreenAdGuard.showing = true;
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
         _ad = null;
-        preload(); // get the next one ready
+        _FullScreenAdGuard.showing = false;
+        preload();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         ad.dispose();
         _ad = null;
+        _FullScreenAdGuard.showing = false;
+        preload();
+      },
+    );
+    ad.show(onUserEarnedReward: (ad, reward) => onUserEarnedReward());
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  APP OPEN AD (shows when the app comes back to the foreground)
+// ════════════════════════════════════════════════════════════
+class AppOpenAdManager {
+  AppOpenAdManager._();
+  static final AppOpenAdManager instance = AppOpenAdManager._();
+
+  AppOpenAd? _ad;
+  bool _isLoading = false;
+  DateTime? _lastShown;
+
+  /// Don't annoy users: at most once every 30 minutes.
+  static const _minInterval = Duration(minutes: 30);
+
+  void preload() {
+    if (!AdsService.isSupported || _isLoading || _ad != null) return;
+    final adUnitId = AdIds.appOpen;
+    if (adUnitId.isEmpty) return;
+    _isLoading = true;
+
+    AppOpenAd.load(
+      adUnitId: adUnitId,
+      request: const AdRequest(),
+      adLoadCallback: AppOpenAdLoadCallback(
+        onAdLoaded: (ad) {
+          _ad = ad;
+          _isLoading = false;
+        },
+        onAdFailedToLoad: (error) {
+          debugPrint('AppOpenAd failed to load: $error');
+          _ad = null;
+          _isLoading = false;
+        },
+      ),
+    );
+  }
+
+  void showIfAvailable() {
+    if (!AdsService.isSupported || AdsFreeManager.instance.isActive) return;
+    if (_FullScreenAdGuard.showing) return;
+    if (_ad == null || _isLoading) return;
+
+    final last = _lastShown;
+    if (last != null && DateTime.now().difference(last) < _minInterval) {
+      return;
+    }
+
+    final ad = _ad!;
+    _lastShown = DateTime.now();
+    _FullScreenAdGuard.showing = true;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _ad = null;
+        _FullScreenAdGuard.showing = false;
+        preload();
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        _ad = null;
+        _FullScreenAdGuard.showing = false;
         preload();
       },
     );
@@ -236,26 +635,13 @@ class InterstitialAdManager {
   }
 }
 
-// ════════════════════════════════════════════════════════════
-//  USAGE EXAMPLE — inside HomeScreen's build() method:
-// ════════════════════════════════════════════════════════════
-//
-//  @override
-//  Widget build(BuildContext context) {
-//    return Scaffold(
-//      backgroundColor: _T.paper,
-//      body: SafeArea(child: /* ... your existing content ... */),
-//      bottomNavigationBar: const SafeArea(child: BannerAdWidget()),
-//    );
-//  }
-//
-//  And in main.dart:
-//      void main() async {
-//        WidgetsFlutterBinding.ensureInitialized();
-//        await AdsService.init();
-//        InterstitialAdManager.instance.preload();
-//        runApp(const MyApp());
-//      }
-//
-//  Then, e.g. in Todolistscreen's onTapUp when navigating to MonthScreen:
-//      InterstitialAdManager.instance.maybeShow();
+/// Attach to `WidgetsBinding.instance.addObserver(...)` in the root widget
+/// so app-open ads show whenever the user returns to the app.
+class AppOpenAdLifecycleObserver with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AppOpenAdManager.instance.showIfAvailable();
+    }
+  }
+}

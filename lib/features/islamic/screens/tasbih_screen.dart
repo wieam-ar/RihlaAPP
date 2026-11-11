@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/features/islamic/models/dhikr_model.dart';
 import 'package:rihla/features/islamic/services/tasbih_storage_service.dart';
 import 'package:rihla/features/islamic/widgets/tasbih_counter_widget.dart';
@@ -280,6 +281,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: const SafeArea(child: AdaptiveBannerAdWidget()),
       body: SafeArea(
         child: Column(
           children: [

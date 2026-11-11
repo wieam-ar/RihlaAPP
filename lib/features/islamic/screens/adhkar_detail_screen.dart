@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/features/islamic/models/dhikr_model.dart';
 import 'package:rihla/features/islamic/services/adhkar_data_service.dart';
 import 'package:rihla/features/islamic/widgets/adhkar_card_widget.dart';
@@ -63,6 +64,7 @@ class _AdhkarDetailScreenState extends State<AdhkarDetailScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: const SafeArea(child: AdaptiveBannerAdWidget()),
       body: SafeArea(
         child: Column(
           children: [

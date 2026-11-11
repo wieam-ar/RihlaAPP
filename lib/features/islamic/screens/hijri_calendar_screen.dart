@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/features/islamic/services/hijri_date_service.dart';
 
 class HijriCalendarScreen extends StatelessWidget {
@@ -30,6 +31,7 @@ class HijriCalendarScreen extends StatelessWidget {
           ),
         ),
       ),
+      bottomNavigationBar: const SafeArea(child: AdaptiveBannerAdWidget()),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:rihla/data/models/category.dart';
 import 'package:rihla/data/models/task.dart';
 import 'package:rihla/data/servives/task_storage.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 
 
 class DayScreen extends StatefulWidget {
@@ -89,6 +90,7 @@ class _DayScreenState extends State<DayScreen> {
     _controller.clear();
     _saveTasks();
     HapticFeedback.lightImpact();
+    InterstitialAdManager.instance.maybeShow();
   }
 
   void _toggleTask(int index) {
@@ -97,12 +99,14 @@ class _DayScreenState extends State<DayScreen> {
     });
     _saveTasks();
     HapticFeedback.selectionClick();
+    InterstitialAdManager.instance.maybeShow();
   }
 
   void _deleteTask(int index) {
     setState(() => _tasks.removeAt(index));
     _saveTasks();
     HapticFeedback.mediumImpact();
+    InterstitialAdManager.instance.maybeShow();
   }
 
   void _editTask(int index) {

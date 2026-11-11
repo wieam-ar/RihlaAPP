@@ -47,7 +47,10 @@ void main() {
 
     try {
       await AdsService.init();
+      await AdsFreeManager.instance.load();
       InterstitialAdManager.instance.preload();
+      RewardedAdManager.instance.preload();
+      AppOpenAdManager.instance.preload();
     } catch (e, stack) {
       debugPrint('Ads initialization error: $e');
       await CrashlyticsService.instance.recordError(
@@ -78,14 +81,35 @@ void main() {
   });
 }
 
-class RihlaApp extends StatelessWidget {
+class RihlaApp extends StatefulWidget {
   const RihlaApp({super.key});
+
+  @override
+  State<RihlaApp> createState() => _RihlaAppState();
+}
+
+class _RihlaAppState extends State<RihlaApp> {
+  final AppOpenAdLifecycleObserver _adsLifecycleObserver =
+      AppOpenAdLifecycleObserver();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(_adsLifecycleObserver);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(_adsLifecycleObserver);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'رحلة - Rihla',
+      navigatorObservers: [AdsRouteObserver()],
       // Force Arabic RTL default directionality throughout the entire application
       builder: (context, child) {
         return Directionality(

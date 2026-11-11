@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/features/islamic/screens/adhkar_screen.dart';
 import 'package:rihla/features/islamic/screens/islamic_favorites_screen.dart';
 
@@ -85,6 +86,8 @@ class _IslamicHubScreenState extends State<IslamicHubScreen> {
                         _buildSectionHeader('المركز الروحي', 'Spiritual Features'),
                         const SizedBox(height: 14),
                         _buildFeatureGrid(context),
+                        const SizedBox(height: 24),
+                        const NativeAdWidget(),
                         const SizedBox(height: 24),
                         _buildSectionHeader('إحصائيات الذكر اليومي', 'Tasbih Overview'),
                         const SizedBox(height: 14),

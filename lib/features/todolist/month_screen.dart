@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rihla/data/models/category.dart';
 import 'package:rihla/data/servives/task_storage.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/features/todolist/daysScreen.dart';
 
 class MonthScreen extends StatefulWidget {
@@ -66,6 +67,7 @@ class _MonthScreenState extends State<MonthScreen> {
       }
     });
     _loadData();
+    InterstitialAdManager.instance.maybeShow();
   }
 
   void _nextMonth() {
@@ -78,6 +80,7 @@ class _MonthScreenState extends State<MonthScreen> {
       }
     });
     _loadData();
+    InterstitialAdManager.instance.maybeShow();
   }
 
   int get _daysInMonth => DateTime(_year, _month + 1, 0).day;
@@ -271,6 +274,7 @@ class _MonthScreenState extends State<MonthScreen> {
                       _month == DateTime.now().month &&
                       _year == DateTime.now().year,
                   onTap: () async {
+                    InterstitialAdManager.instance.maybeShow();
                     await Navigator.push(
                       context,
                       PageRouteBuilder(

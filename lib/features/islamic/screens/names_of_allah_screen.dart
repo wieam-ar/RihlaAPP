@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/features/islamic/services/names_of_allah_service.dart';
 
 class NamesOfAllahScreen extends StatelessWidget {
@@ -27,6 +28,7 @@ class NamesOfAllahScreen extends StatelessWidget {
           ),
         ),
       ),
+      bottomNavigationBar: const SafeArea(child: AdaptiveBannerAdWidget()),
       body: SafeArea(
         child: Column(
           children: [

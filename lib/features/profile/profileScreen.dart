@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/features/auth/login/loginScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -422,6 +423,7 @@ class _ProfileScreenState extends State<Profilescreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _T.bg,
+      bottomNavigationBar: const SafeArea(child: AdaptiveBannerAdWidget()),
       body: SafeArea(
         child: _loading
             ? const Center(
@@ -449,9 +451,123 @@ class _ProfileScreenState extends State<Profilescreen>
                     _buildAccountCard(),
                     const SizedBox(height: 16),
                     _buildActionsCard(),
+                    const SizedBox(height: 16),
+                    _buildAdsFreeCard(),
                   ],
                 ),
               ),
+      ),
+    );
+  }
+
+  Widget _buildAdsFreeCard() {
+    final active = AdsFreeManager.instance.isActive;
+    final until = AdsFreeManager.instance.until;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _T.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: _T.gold.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: _T.gold,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'شاهد إعلاناً وربح 3 ساعات بلا إعلانات',
+                      style: GoogleFonts.amiri(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: _T.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      active && until != null
+                          ? 'الإعلانات مخفية حتى: '
+                              '${until.hour}:${until.minute.toString().padLeft(2, '0')}'
+                          : 'تجربة كاملة بدون إعلانات لمدة 3 ساعات',
+                      style: GoogleFonts.lato(
+                        fontSize: 12,
+                        color: _T.textMid,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _T.emerald,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: Icon(
+                active
+                    ? Icons.verified_rounded
+                    : Icons.play_circle_fill_rounded,
+                size: 20,
+              ),
+              label: Text(
+                active ? 'كري مزيان، زيد 3 ساعات أخرى' : 'شاهد الإعلان الآن',
+                style: GoogleFonts.lato(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onPressed: () {
+                RewardedAdManager.instance.show(
+                  onUserEarnedReward: () {
+                    AdsFreeManager.instance.grantHours(3);
+                    if (!mounted) return;
+                    setState(() {});
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          '🎉 مبروك! 3 ساعات بلا إعلانات، تقبّل الله',
+                          style: GoogleFonts.lato(
+                              fontWeight: FontWeight.w700),
+                        ),
+                        backgroundColor: _T.emerald,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

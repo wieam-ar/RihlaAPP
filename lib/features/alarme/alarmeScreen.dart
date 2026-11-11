@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 
 abstract final class _C {
   static const bg = Color(0xFFF8F6F0);
@@ -169,6 +170,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
     if (_isRunning) {
       _ticker?.cancel();
       setState(() => _isRunning = false);
+      InterstitialAdManager.instance.maybeShow();
     } else {
       setState(() => _isRunning = true);
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
@@ -202,10 +204,12 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
     HapticFeedback.selectionClick();
     _ticker?.cancel();
     setState(() => _isRunning = false);
+    InterstitialAdManager.instance.maybeShow();
     _completePhase(skipped: true);
   }
 
   void _completePhase({bool skipped = false}) {
+    InterstitialAdManager.instance.maybeShow();
     final task = _selectedTask;
     TimerPhase next;
 

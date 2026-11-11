@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:rihla/data/servives/ads_service.dart';
 import 'package:rihla/data/servives/quran_service.dart';
 
 class JuzReadScreen extends StatefulWidget {
@@ -116,6 +117,7 @@ class _JuzReadScreenState extends State<JuzReadScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: const SafeArea(child: AdaptiveBannerAdWidget()),
       body: SafeArea(
         child: Column(
           children: [
